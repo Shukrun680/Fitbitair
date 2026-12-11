@@ -20,7 +20,9 @@ input{font-size:16px;min-height:44px;width:100%;padding:0 12px;border-radius:10p
 svg{direction:ltr;display:block;width:100%}.grid{stroke:var(--line)}.ax{fill:var(--mute);font-size:11px;font-family:Heebo,sans-serif}.band{fill:var(--mint);opacity:.45}
 .small{font-size:13px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}table.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}table.wk.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}table.wk.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);font-size:13px;white-space:normal}.stack td:empty{display:none}table.wk.stack td:first-child{font-weight:800;padding-inline-start:0}table.wk.stack td:first-child::before{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
@@ -61,6 +63,39 @@ svg{direction:ltr;display:block;width:100%}.grid{stroke:var(--line)}.ax{fill:var
 </header>
 
 <style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:99px;background:var(--card)}
+.brief{display:grid;gap:10px}.brief div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.brief b{font-size:15px}.brief p{margin:0}
+@media(max-width:600px){.brief div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.row2 select,.f input,.f select,.f textarea{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.cards>div{background:var(--card);border-radius:14px;padding:16px 18px;border-inline-start:6px solid var(--mute)}
+.cards .good{border-color:#2fbf71}.cards .warn{border-color:var(--warn)}
+.cards b{display:block;font-size:17px;margin-bottom:4px}.cards p{margin:4px 0 0;font-size:15px}.cards .meta{color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-inline-end:6px;color:var(--mute)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.f label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.f textarea{min-height:80px;padding:10px;grid-column:1/-1}
+.pred{fill:none;stroke-dasharray:5 4}
+.small2{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+<nav class="nav"><div class="wrap">
+ <a href="#brief">תדריך</a><a href="#base">בסיס אישי</a><a href="#anom">חריגות</a><a href="#explore">מגמות</a><a href="#corr">קשרים</a><a href="#pred">תחזיות</a><a href="#week">דוח שבועי</a><a href="#exp">ניסויים</a><a href="#log">יומן</a><a href="#ask">שאל את Claude</a>
+</div></nav>
+
+<section id="brief"><div class="wrap">
+ <h2>התדריך היומי</h2>
+ <div class="row2"><select id="briefPick" aria-label="תדריך מתאריך"></select><button class="ghost" id="briefAsk">בקש פרשנות מ־Claude</button></div>
+ <div class="brief" id="briefBody"></div>
+ <p class="small2">כל המספרים מחושבים בקוד מהנתונים שלך. התדריך נשמר בטלפון ואפשר לחזור לימים קודמים.</p>
+</div></section>
+
+
+<style>
 .ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 .ins div{background:var(--card);border-radius:14px;padding:16px 18px;border-inline-start:6px solid var(--mute)}
 .ins .good{border-color:#2fbf71}.ins .warn{border-color:var(--warn)}
@@ -81,6 +116,27 @@ svg{direction:ltr;display:block;width:100%}.grid{stroke:var(--line)}.ax{fill:var
  <h2>מה חשוב לדעת עכשיו</h2>
  <div class="ins" id="insights"></div>
 </div></section>
+
+<section id="anom"><div class="wrap">
+ <h2>זיהוי חריגות</h2>
+ <p class="small2" style="margin:-6px 0 12px">התראה רק כשמדד חורג מהבסיס האישי שלך (90 יום) יומיים ברצף או יותר. מדידה בודדת מוצגת למעקב בלבד. זו לא אבחנה רפואית.</p>
+ <div class="cards" id="anomBody"></div>
+</div></section>
+
+<section id="base"><div class="wrap">
+ <h2>הבסיס האישי שלך</h2>
+ <p class="small2" style="margin:-6px 0 12px">"מצב" משווה את ממוצע 3 המדידות האחרונות לבסיס של ימים 8–90 אחורה. חריגה = יותר מסטיית תקן אחת.</p>
+ <table class="wk stack"><thead><tr><th>מדד</th><th>אחרון</th><th>7 ימים</th><th>30 ימים</th><th>90 ימים</th><th>סטיית תקן</th><th>מצב</th></tr></thead><tbody id="baseBody"></tbody></table>
+</div></section>
+
+<section id="explore"><div class="wrap">
+ <h2>מגמות לאורך זמן</h2>
+ <div class="row2" id="exMetrics"></div>
+ <div class="row2" id="exRange"></div>
+ <svg id="cEx" height="220"></svg>
+ <p class="small2" id="exNote"></p>
+</div></section>
+
 
 <style>
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border-block:2px solid var(--ink)}
@@ -138,6 +194,70 @@ svg{direction:ltr;display:block;width:100%}.grid{stroke:var(--line)}.ax{fill:var
  <div class="pat" id="patterns"></div>
 </div></section>
 
+<section id="corr"><div class="wrap">
+ <h2>קשרים שהתגלו בנתונים שלך</h2>
+ <p class="small2" style="margin:-6px 0 12px">המערכת בודקת אוטומטית את כל הצמדים בין התנהגות (פעילות, אימון, קפאין, אלכוהול, סטרס) לבין שינה והתאוששות, כולל השפעה על הלילה שאחרי. שיטה: מתאם Spearman חלקי שמנטרל מגמת זמן, ותיקון FDR לבדיקות מרובות. כל הקשרים תצפיתיים: קשר אינו הוכחה לסיבה.</p>
+ <div class="cards" id="corrBody"></div>
+ <details style="margin-top:14px"><summary>כל הבדיקות (<span id="corrN">0</span>)</summary><div class="scroll"><table class="wk"><thead><tr><th>משתנה</th><th>תוצאה</th><th>ρ</th><th>n</th><th>q</th></tr></thead><tbody id="corrAll"></tbody></table></div></details>
+</div></section>
+
+<section id="pred"><div class="wrap">
+ <h2>תחזיות</h2>
+ <p class="small2" style="margin:-6px 0 12px">רגרסיה ליניארית על 42 הימים האחרונים, עם טווח של 80% לשבוע הבא. אם אין מגמה מובהקת, התחזית היא הממוצע. התחזית מסומנת בקו מקווקו, בנפרד מהמדידות.</p>
+ <div class="two" id="predBody"></div>
+ <p id="loadProj" style="margin-top:14px"></p>
+</div></section>
+
+<section id="week"><div class="wrap">
+ <h2>הדוח השבועי</h2>
+ <div class="row2"><select id="weekPick" aria-label="דוח משבוע"></select><button class="ghost" id="weekAsk">בקש פרשנות מ־Claude</button></div>
+ <div id="weekBody"></div>
+</div></section>
+
+<section id="exp"><div class="wrap">
+ <h2>הניסויים שלי</h2>
+ <p class="small2" style="margin:-6px 0 12px">הצעות שנבנו מהנתונים שלך. כל ניסוי משווה את התקופה שלו ל־28 הימים שלפני ההתחלה. ימי השהיה לא נספרים.</p>
+ <div class="cards" id="expBody"></div>
+ <details style="margin-top:14px"><summary>כל הניסויים האפשריים</summary><div class="cards" id="expLib" style="margin-top:12px"></div></details>
+</div></section>
+
+<section id="log"><div class="wrap">
+ <h2>יומן אורח חיים</h2>
+ <p class="small2" style="margin:-6px 0 12px">רישום קצר נכנס לחיפוש הקשרים ולניסויים. רשומה אחת לכל יום: שמירה על אותו תאריך מעדכנת אותה.</p>
+ <form class="f" id="logForm">
+  <label>תאריך<input type="date" name="d" required></label>
+  <label>כוסות קפאין<input type="number" name="caf" min="0" max="15" inputmode="numeric"></label>
+  <label>קפאין אחרון בשעה<input type="time" name="cafT"></label>
+  <label>משקאות אלכוהול<input type="number" name="alc" min="0" max="20" inputmode="numeric"></label>
+  <label>סוג אימון<select name="wType"><option value="">—</option><option value="game">משחק (שיפוט)</option><option value="strength">כוח</option><option value="cardio">אירובי</option><option value="rest">מנוחה</option></select></label>
+  <label>שעת אימון<input type="time" name="wT"></label>
+  <label>חלבון (ג׳)<input type="number" name="prot" min="0" inputmode="numeric"></label>
+  <label>קלוריות שנאכלו<input type="number" name="kcalIn" min="0" inputmode="numeric"></label>
+  <label>אנרגיה 1–10<input type="number" name="energy" min="1" max="10" inputmode="numeric"></label>
+  <label>סטרס 1–10<input type="number" name="stress" min="1" max="10" inputmode="numeric"></label>
+  <label>התאוששות 1–10<input type="number" name="recov" min="1" max="10" inputmode="numeric"></label>
+  <textarea name="note" placeholder="הערות (אופציונלי)"></textarea>
+  <div class="row2" style="grid-column:1/-1"><button type="submit">שמור</button><span id="logMsg" class="small2"></span></div>
+ </form>
+ <div class="scroll"><table class="wk"><thead><tr><th>תאריך</th><th>קפאין</th><th>אלכוהול</th><th>אימון</th><th>אנרגיה</th><th>סטרס</th><th></th></tr></thead><tbody id="logList"></tbody></table></div>
+</div></section>
+
+<section id="ask"><div class="wrap">
+ <h2>שאל את Claude</h2>
+ <p class="small2" style="margin:-6px 0 12px">הכפתור מעתיק את השאלה יחד עם הנתונים שלך: 120 יום, בסיס, חריגות וקשרים. אחר כך הוא פותח את Claude, ושם מדביקים. שאלות המשך ממשיכים לשאול באותה שיחה.</p>
+ <div class="row2" id="askChips"></div>
+ <div class="f"><textarea id="askQ" placeholder="למשל: למה ה־HRV שלי ירד בשבועיים האחרונים?"></textarea>
+  <label style="grid-column:1/-1">קצת עליי (נשמר בטלפון, נשלח עם השאלה)<input id="askCtx" placeholder="למשל: שופט כדורסל 3 משחקים בשבוע בערב, חדר כושר 3 פעמים"></label></div>
+ <div class="row2"><button id="askGo">העתק ופתח את Claude</button><span id="askMsg" class="small2"></span></div>
+ <textarea id="askOut" hidden style="width:100%;min-height:160px;font:13px/1.4 monospace;direction:ltr"></textarea>
+</div></section>
+
+<section><div class="wrap">
+ <h2>גיבוי</h2>
+ <p class="small2" style="margin:-6px 0 12px">היומן, הניסויים, התדריכים והיסטוריית המדדים נשמרים רק בדפדפן של הטלפון. כדאי לייצא גיבוי מדי פעם.</p>
+ <div class="row2"><button class="ghost" id="bkOut">ייצא גיבוי</button><label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">ייבא גיבוי<input type="file" id="bkIn" accept="application/json" hidden></label><span id="bkMsg" class="small2"></span></div>
+</div></section>
+
 <style>
 details{background:var(--card);border-radius:14px;padding:16px 18px}summary{font-weight:800;font-size:18px;cursor:pointer;min-height:32px}
 details ol{padding-inline-start:20px}details li{margin-bottom:10px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
@@ -156,7 +276,7 @@ details ol{padding-inline-start:20px}details li{margin-bottom:10px}.row{display:
   </ol>
   <div class="row"><button id="connect">התחבר עם Google</button><button class="ghost" id="logout">התנתק</button></div>
   <p id="msg"></p>
-  <p class="small">ה־Client ID והחיבור נשמרים רק בדפדפן שלך. הנתונים מתעדכנים כל 5 דקות כשהדף פתוח. החיבור מתחדש כל שעה (מגבלה של Google); אם תתבקש, אשר שוב.</p>
+  <p class="small">ה־Client ID והחיבור נשמרים רק בדפדפן שלך. הנתונים מתעדכנים כל 10 דקות כשהדף פתוח. בפעם הראשונה נטענת שנה אחורה, וזה לוקח כמה שניות. החיבור מתחדש כל שעה (מגבלה של Google); אם תתבקש, אשר שוב.</p>
  </details>
 </div></section>
 
@@ -179,31 +299,6 @@ const sd=a=>{const m=avg(a);return a.length?Math.sqrt(avg(a.map(x=>(x-m)**2))):0
 const wd=s=>dOf(s).toLocaleDateString('he-IL',{weekday:'short'});
 const dm=s=>{const d=dOf(s);return `${d.getDate()}/${d.getMonth()+1}`};
 const r1=x=>Math.round(x*10)/10;
-
-/* ---------- sample data ---------- */
-function sample(){
- let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
- const D={rhr:[],hrv:[],sleep:[],steps:[],azm:[],intra:[]};D.allSleep=D.sleep;
- const games=new Set([1,3,5]);
- for(let i=-29;i<=0;i++){
-  const d=ymd(addDays(i)),dow=dOf(d).getDay(),load=games.has(dow)?55+r()*35:(dow===0||dow===2||dow===4?30+r()*25:r()*15);
-  D.azm.push({d,v:Math.round(i===0?18:load)});
-  D.steps.push({d,v:Math.round(i===0?6420:(games.has(dow)?11000:6500)+r()*4000)});
-  const late=i>=-3?(i+4)*1.3:0;
-  D.rhr.push({d,v:Math.round(56+r()*2.5+late)});
-  D.hrv.push({d,v:Math.round(52+r()*9-(i>=-3?(i+4)*3:0))});
- }
- for(let i=-13;i<=0;i++){
-  const d=ymd(addDays(i)),prev=dOf(shift(d,-1)).getDay(),after=games.has(prev);
-  const st0=(after?24*60+20:23*60+15)+Math.round(r()*50),mn=Math.round((after?345:410)+r()*70-(i>=-2?40:0));D.sleep.push({d,min:mn,start:st0,end:(st0+mn+25)%1440});
- }
- const now=new Date(),nm=now.getHours()*60+now.getMinutes();
- for(let m=0;m<=nm;m+=5){const day=m>420&&m<1380;D.intra.push({m,v:Math.round((day?74:57)+r()*(day?14:5)+(m>1080&&m<1170?45:0))})}
- const last=D.intra.at(-1);D.now={v:last?.v,t:new Date(now-4*60e3)};
- D.today={steps:6420,cal:2180,azm:18};
- D.device={name:'Fitbit Air',sync:new Date(now-6*60e3),battery:'62%'};
- return D;
-}
 
 /* ---------- auth (Google OAuth, browser token flow) ---------- */
 const SC=['activity_and_fitness','health_metrics_and_measurements','sleep'].map(s=>'https://www.googleapis.com/auth/googlehealth.'+s+'.readonly').join(' ');
@@ -231,42 +326,124 @@ const cd=o=>o?`${o.year}-${pad(o.month)}-${pad(o.day)}`:null;
 const civ=(s,end)=>{const [y,m,d]=s.split('-').map(Number);return{date:{year:y,month:m,day:d},time:end?{hours:23,minutes:59,seconds:59,nanos:0}:{hours:0,minutes:0,seconds:0,nanos:0}}};
 const roll=(type,from,last)=>api(type+'/dataPoints:dailyRollUp',{range:{start:civ(from),end:civ(last,1)},windowSizeDays:1}).then(j=>j.rollupDataPoints||[]);
 
-/* ---------- fetch live ---------- */
-async function fetchAll(){
- const t=ymd(new Date()),tm=shift(t,1),d30=ymd(addDays(-29)),d31=shift(d30,-1);
- const d14=ymd(addDays(-13));
- const jobs=[
-  list('daily-resting-heart-rate',`daily_resting_heart_rate.date >= "${d30}" AND daily_resting_heart_rate.date < "${tm}"`,100,'all-sources',1),
-  list('daily-heart-rate-variability',`daily_heart_rate_variability.date >= "${d30}" AND daily_heart_rate_variability.date < "${tm}"`,100,'all-sources',1),
-  list('sleep',`sleep.interval.civil_end_time >= "${d31}" AND sleep.interval.civil_end_time < "${tm}"`,25,'google-wearables',3),
-  roll('steps',d30,t),
-  Promise.all([roll('active-zone-minutes',d30,shift(d14,-1)),roll('active-zone-minutes',d14,t)]).then(a=>a.flat()),
-  roll('total-calories',t,t),
-  list('heart-rate',`heart_rate.sample_time.civil_time >= "${t}" AND heart_rate.sample_time.civil_time < "${tm}"`,10000,'google-wearables',3)];
- const R=await Promise.allSettled(jobs);
- const bad=R.find(x=>x.status==='rejected'&&(x.reason.auth||x.reason.rate||x.reason.notlinked));if(bad)throw bad.reason;
- if(R.every(x=>x.status==='rejected'))throw R[0].reason;
- const v=i=>R[i].status==='fulfilled'?R[i].value:[];
- const byD=a=>a.sort((x,y)=>x.d<y.d?-1:1);
- const D={};
- D.rhr=byD(v(0).map(p=>p.dailyRestingHeartRate).filter(Boolean).map(x=>({d:cd(x.date),v:+x.beatsPerMinute})).filter(x=>x.v));
- D.hrv=byD(v(1).map(p=>p.dailyHeartRateVariability).filter(Boolean).map(x=>({d:cd(x.date),v:Math.round(x.averageHeartRateVariabilityMilliseconds)})).filter(x=>x.v));
- const sl={};for(const p of v(2)){const s=p.sleep;if(!s)continue;const d=cd(s.interval?.civilEndTime?.date);if(!d)continue;
-  const o=sl[d]||(sl[d]={d,min:0});o.min+=+(s.summary?.minutesAsleep||0);
-  if(s.metadata?.mainSleep||(!s.metadata?.nap&&o.start==null)){const tm2=s.interval.civilStartTime?.time||{};const h=tm2.hours||0;o.start=h*60+(tm2.minutes||0)+(h<12?1440:0);const te=s.interval.civilEndTime?.time||{};o.end=(te.hours||0)*60+(te.minutes||0)}}
- D.allSleep=byD(Object.values(sl).filter(x=>x.min>0));D.sleep=D.allSleep.slice(-14);
- D.steps=byD(v(3).filter(x=>x.steps).map(x=>({d:cd(x.civilStartTime.date),v:+x.steps.countSum})));
- const az=new Map(v(4).filter(x=>x.activeZoneMinutes).map(x=>{const a=x.activeZoneMinutes;return[cd(x.civilStartTime.date),(+a.sumInFatBurnHeartZone||0)+(+a.sumInCardioHeartZone||0)+(+a.sumInPeakHeartZone||0)]}));
- const days=[];for(let i=-29;i<=0;i++)days.push(ymd(addDays(i)));D.azm=days.map(d=>({d,v:az.get(d)||0}));
- const cal=v(5).find(x=>x.totalCalories);
- const pts=v(6).map(p=>p.heartRate).filter(Boolean).map(h=>{const c=h.sampleTime?.civilTime?.time||{};return{m:(c.hours||0)*60+(c.minutes||0)+(c.seconds||0)/60,v:+h.beatsPerMinute}}).sort((a,b)=>a.m-b.m);
- const bk={};for(const p of pts){const k=Math.floor(p.m/5)*5;(bk[k]||(bk[k]=[])).push(p.v)}
- D.intra=Object.keys(bk).map(Number).sort((a,b)=>a-b).map(k=>({m:k,v:Math.round(avg(bk[k]))}));
- const lp=pts.at(-1);if(lp){const d=new Date();d.setHours(0,0,0,0);d.setMinutes(Math.floor(lp.m));D.now={v:lp.v,t:d};D.device={sync:d}}
- D.today={steps:D.steps.find(x=>x.d===t)?.v,cal:cal?Math.round(cal.totalCalories.kcalSum):null,azm:az.get(t)||0};
+/* ---------- daily rows: sample ---------- */
+function sample(){
+ let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;const g=()=>(r()+r()+r()-1.5)*1.2;
+ const rows=[],games=new Set([1,3,5]),gym=new Set([0,2,4]);let prevAz=0,prevAlc=0;
+ const log={};
+ for(let i=-364;i<=0;i++){
+  const d=ymd(addDays(i)),dow=dOf(d).getDay(),tr=(i+364)/364;
+  const game=games.has(dow),gy=gym.has(dow);
+  const az=i===0?18:Math.round(game?60+r()*30:gy?30+r()*25:r()*12);
+  const late=game||(gy&&r()<.3);
+  const alc=(dow===5||dow===6)&&r()<.35?Math.round(1+r()*3):0;
+  const caf=Math.round(1+r()*3),cafT=r()<.3?'15:30':'10:00';
+  const sleep=Math.round(425+g()*25-(prevAz>55?40:0)-(prevAlc?25:0)-(i>=-2?35:0));
+  const bed=(prevAz>55?24*60+25:23*60+10)+Math.round(g()*25);
+  const row={d,steps:i===0?6420:Math.round((game?11500:gy?8500:6000)+g()*2500),azm:az,cal:Math.round(2300+az*6+g()*120),
+   exMin:game?95:gy?60:0,exN:game||gy?1:0,exLate:late&&(game||gy)?1:0,
+   sleep,bed,wake:(bed+sleep+25)%1440,eff:Math.round(89+g()*2-(late?3:0)-(prevAlc?3:0)),deep:Math.round(sleep*.17+g()*8),rem:Math.round(sleep*.22+g()*8),
+   hrv:Math.round(50+tr*4+.08*(sleep-420)-(prevAz>55?5:0)-(prevAlc?7:0)+g()*3-(i>=-2?(i+3)*3:0)),
+   rhr:r1(58-tr*2-.02*(sleep-420)+(prevAz>55?1.3:0)+(prevAlc?2:0)+g()*.8+(i>=-2?(i+3)*1.4:0)),
+   resp:r1(14.6+g()*.25+(i>=-1?.6:0)),spo2:r1(96.6+g()*.4),temp:+(g()*.12+(i>=-1?.35:0)).toFixed(2),
+   vo2:i%7===0?r1(45+tr*2+g()*.3):null};
+  rows.push(row);
+  if(i>-45)log[d]={caf,cafT,alc,wType:game?'game':gy?'strength':'',energy:Math.max(1,Math.min(10,Math.round(7+(sleep-420)/40+g()))),stress:Math.max(1,Math.min(10,Math.round(5+g()*1.5))),recov:Math.max(1,Math.min(10,Math.round(7-(prevAz>55?2:0)+g())))};
+  prevAz=az;prevAlc=alc;
+ }
+ const now=new Date(),nm=now.getHours()*60+now.getMinutes(),intra=[];
+ for(let m=0;m<=nm;m+=5){const day=m>420&&m<1380;intra.push({m,v:Math.round((day?74:57)+r()*(day?14:5)+(m>1080&&m<1170?45:0))})}
+ const D=toD(rows,intra,new Date(now-4*60e3));D.sampleLog=log;return D;
+}
+
+/* ---------- daily rows -> view model ---------- */
+function toD(rows,intra,lastT){
+ const t=ymd(new Date()),f30=shift(t,-29),R=new Map(rows.map(x=>[x.d,x]));
+ const D={rows};
+ D.rhr=rows.filter(x=>x.rhr!=null&&x.d>=f30).map(x=>({d:x.d,v:x.rhr}));
+ D.hrv=rows.filter(x=>x.hrv!=null&&x.d>=f30).map(x=>({d:x.d,v:x.hrv}));
+ D.allSleep=rows.filter(x=>x.sleep).map(x=>({d:x.d,min:x.sleep,start:x.bed,end:x.wake}));
+ D.sleep=D.allSleep.slice(-14);
+ D.steps=rows.filter(x=>x.steps!=null&&x.d>=f30).map(x=>({d:x.d,v:x.steps}));
+ const days=[];for(let i=-29;i<=0;i++)days.push(ymd(addDays(i)));
+ D.azm=days.map(d=>({d,v:R.get(d)?.azm||0}));
+ const rt=R.get(t)||{};D.today={steps:rt.steps,cal:rt.cal,azm:rt.azm||0};
+ D.intra=intra||[];const li=D.intra.at(-1);
+ if(li){const d=lastT||new Date();D.now={v:li.v,t:d};D.device={sync:d}}
  return D;
 }
 
+/* ---------- fetch live (history + cache) ---------- */
+async function fetchAll(){
+ const t=ymd(new Date()),tm=shift(t,1);
+ let cache=ls.get('gh_days')||{};
+ const have=Object.keys(cache).sort();
+ const full=!have.length||have[0]>shift(t,-300);
+ const last=have.at(-1);
+ const from=full?shift(t,-364):shift(last<t?last:t,-10);
+ const nDays=Math.round((dOf(t)-dOf(from))/864e5)+1;
+ const dl=(type,key)=>list(type,`${key}.date >= "${from}" AND ${key}.date < "${tm}"`,1000,'all-sources',5);
+ const chunks=async(type,start,span)=>{const out=[];let a=start;while(a<=t){let b=shift(a,span-1);if(b>t)b=t;out.push(...await roll(type,a,b));a=shift(b,1)}return out};
+ const pages=Math.ceil(nDays*1.5/25)+2;
+ const jobs={
+  rhr:dl('daily-resting-heart-rate','daily_resting_heart_rate'),
+  hrv:dl('daily-heart-rate-variability','daily_heart_rate_variability'),
+  spo2:dl('daily-oxygen-saturation','daily_oxygen_saturation'),
+  resp:dl('daily-respiratory-rate','daily_respiratory_rate'),
+  temp:dl('daily-sleep-temperature-derivations','daily_sleep_temperature_derivations'),
+  vo2:dl('daily-vo2-max','daily_vo2_max'),
+  sleep:list('sleep',`sleep.interval.civil_end_time >= "${shift(from,-1)}" AND sleep.interval.civil_end_time < "${tm}"`,25,'google-wearables',pages),
+  ex:list('exercise',`exercise.interval.civil_start_time >= "${from}" AND exercise.interval.civil_start_time < "${tm}"`,25,'all-sources',pages),
+  steps:chunks('steps',from,90),
+  azm:chunks('active-zone-minutes',from,90),
+  cal:chunks('total-calories',from>shift(t,-13)?from:shift(t,-13),14),
+  hr:list('heart-rate',`heart_rate.sample_time.civil_time >= "${t}" AND heart_rate.sample_time.civil_time < "${tm}"`,10000,'google-wearables',3)};
+ const keys=Object.keys(jobs),R0=await Promise.allSettled(keys.map(k=>jobs[k]));
+ const bad=R0.find(x=>x.status==='rejected'&&(x.reason.auth||x.reason.rate||x.reason.notlinked));if(bad)throw bad.reason;
+ if(R0.every(x=>x.status==='rejected'))throw R0[0].reason;
+ const v={};keys.forEach((k,i)=>v[k]=R0[i].status==='fulfilled'?R0[i].value:null);
+ const R={},row=d=>R[d]||(R[d]={d}),num=x=>x==null||x===''?null:+x;
+ const daily=(arr,key,fn)=>{for(const p of arr||[]){const x=p[key];if(!x)continue;const d=cd(x.date),val=fn(x);if(d&&val&&Object.values(val).every(z=>z!=null&&!isNaN(z)))Object.assign(row(d),val)}};
+ daily(v.rhr,'dailyRestingHeartRate',x=>({rhr:num(x.beatsPerMinute)}));
+ daily(v.hrv,'dailyHeartRateVariability',x=>({hrv:Math.round(num(x.averageHeartRateVariabilityMilliseconds))}));
+ daily(v.spo2,'dailyOxygenSaturation',x=>x.averagePercentage==null?null:{spo2:r1(num(x.averagePercentage))});
+ daily(v.resp,'dailyRespiratoryRate',x=>x.breathsPerMinute==null?null:{resp:r1(num(x.breathsPerMinute))});
+ daily(v.temp,'dailySleepTemperatureDerivations',x=>x.nightlyTemperatureCelsius==null||x.baselineTemperatureCelsius==null?null:{temp:+(num(x.nightlyTemperatureCelsius)-num(x.baselineTemperatureCelsius)).toFixed(2)});
+ daily(v.vo2,'dailyVo2Max',x=>x.vo2Max==null?null:{vo2:r1(num(x.vo2Max))});
+ // sleep: group by wake date, dedupe by name
+ const seen=new Set(),sl={};
+ for(const p of v.sleep||[]){const s=p.sleep;if(!s)continue;const id=p.name||JSON.stringify(s.interval);if(seen.has(id))continue;seen.add(id);
+  const d=cd(s.interval?.civilEndTime?.date);if(!d)continue;const o=sl[d]||(sl[d]={min:0,per:0,deep:0,rem:0});
+  const su=s.summary||{};o.min+=num(su.minutesAsleep)||0;o.per+=num(su.minutesInSleepPeriod)||0;
+  const st={};for(const x of su.stagesSummary||[]){const k=String(x.type||'').toUpperCase();st[k]=Math.max(st[k]||0,num(x.minutes)||0)}
+  o.deep+=st.DEEP||0;o.rem+=st.REM||0;o.staged=o.staged||!!(st.DEEP||st.REM);
+  if(s.metadata?.mainSleep||(!s.metadata?.nap&&o.bed==null)){const a=s.interval.civilStartTime?.time||{},b=s.interval.civilEndTime?.time||{};const h=a.hours||0;
+   o.bed=h*60+(a.minutes||0)+(h<12?1440:0);o.wake=(b.hours||0)*60+(b.minutes||0)}}
+ for(const [d,o] of Object.entries(sl)){if(!o.min)continue;Object.assign(row(d),{sleep:o.min,eff:o.per?Math.round(o.min/o.per*100):null,deep:o.staged?o.deep:null,rem:o.staged?o.rem:null,bed:o.bed??null,wake:o.wake??null})}
+ // exercise
+ const exs=new Set();
+ for(const p of v.ex||[]){const e=p.exercise;if(!e)continue;const id=p.name||JSON.stringify(e.interval);if(exs.has(id))continue;exs.add(id);
+  const d=cd(e.interval?.civilStartTime?.date);if(!d)continue;const tt=e.interval.civilStartTime.time||{};
+  let dur=parseFloat(String(e.activeDuration||'').replace(/s$/,''))||((new Date(e.interval.endTime)-new Date(e.interval.startTime))/1000)||0;
+  const startM=(tt.hours||0)*60+(tt.minutes||0),endM=startM+dur/60,o=row(d);
+  o.exMin=Math.round((o.exMin||0)+dur/60);o.exN=(o.exN||0)+1;o.exLate=Math.max(o.exLate||0,endM>=19*60?1:0)}
+ if(v.ex){for(let i=0;i<nDays;i++){const d=shift(from,i),o=row(d);if(o.exN==null){o.exN=0;o.exMin=0;o.exLate=0}}}
+ for(const x of v.steps||[])if(x.steps)row(cd(x.civilStartTime.date)).steps=num(x.steps.countSum);
+ for(const x of v.azm||[])if(x.activeZoneMinutes){const a=x.activeZoneMinutes;row(cd(x.civilStartTime.date)).azm=(+a.sumInFatBurnHeartZone||0)+(+a.sumInCardioHeartZone||0)+(+a.sumInPeakHeartZone||0)}
+ for(const x of v.cal||[])if(x.totalCalories)row(cd(x.civilStartTime.date)).cal=Math.round(num(x.totalCalories.kcalSum));
+ // merge into cache (one row per date: no duplicates)
+ for(const [d,o] of Object.entries(R)){if(d<from&&d!==shift(from,-1))continue;cache[d]={...(cache[d]||{}),...o}}
+ const cut=shift(t,-400);for(const d of Object.keys(cache))if(d<cut)delete cache[d];
+ ls.set('gh_days',cache);ls.set('gh_days_at',Date.now());
+ const rows=Object.values(cache).sort((a,b)=>a.d<b.d?-1:1);
+ // intraday heart rate today
+ const pts=(v.hr||[]).map(p=>p.heartRate).filter(Boolean).map(h=>{const c=h.sampleTime?.civilTime?.time||{};return{m:(c.hours||0)*60+(c.minutes||0)+(c.seconds||0)/60,v:+h.beatsPerMinute}}).sort((a,b)=>a.m-b.m);
+ const bk={};for(const p of pts){const k=Math.floor(p.m/5)*5;(bk[k]||(bk[k]=[])).push(p.v)}
+ const intra=Object.keys(bk).map(Number).sort((a,b)=>a-b).map(k=>({m:k,v:Math.round(avg(bk[k]))}));
+ let lt=null;const lp=pts.at(-1);if(lp){lt=new Date();lt.setHours(0,0,0,0);lt.setMinutes(Math.floor(lp.m))}
+ if(lp)intra.push({m:Math.floor(lp.m),v:lp.v});
+ return toD(rows,intra,lt);
+}
 
 /* ---------- analysis ---------- */
 function analyze(D){
@@ -375,11 +552,11 @@ function line(svg,series,o={}){
  const pd=(y1-y0)*.15||4;y0=Math.floor(y0-pd);y1=Math.ceil(y1+pd);
  const X=x=>P.l+(x-x0)/((x1-x0)||1)*(W-P.l-P.r),Y=y=>H-P.b-(y-y0)/((y1-y0)||1)*(H-P.t-P.b);
  let g='';
- for(const t of [y0,Math.round((y0+y1)/2),y1])g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${P.l-5}" y="${Y(t)+4}" text-anchor="end" class="ax">${t}</text>`;
+ for(const t of [y0,Math.round((y0+y1)/2),y1])g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${P.l-5}" y="${Y(t)+4}" text-anchor="end" class="ax">${o.yf?o.yf(t):t}</text>`;
  if(o.band)g+=`<rect x="${P.l}" width="${W-P.l-P.r}" y="${Y(o.band[1])}" height="${Math.max(0,Y(o.band[0])-Y(o.band[1]))}" class="band"/>`;
  for(const[x,l]of o.xl||[])g+=`<text x="${X(x)}" y="${H-5}" text-anchor="middle" class="ax">${esc(l)}</text>`;
  for(const s of series){let d='',prev=null;for(const p of s.pts){d+=(prev==null||(o.gap&&p.x-prev>o.gap)?'M':'L')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1);prev=p.x}
-  g+=`<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w||2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g+=`<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w||2}"${s.dash?' stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`;
   if(s.dot){const p=s.pts.at(-1);g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" style="fill:${s.c}"/>`}}
  svg.innerHTML=g;
 }
@@ -389,6 +566,295 @@ function charts(){if(!D)return;
  const xl=a=>a.length?[[0,dm(a[0].d)],[Math.floor((a.length-1)/2),dm(a[Math.floor((a.length-1)/2)].d)],[a.length-1,dm(a.at(-1).d)]]:[];
  line($('cRhr'),[{pts:D.rhr.map((p,i)=>({x:i,y:p.v})),c:'var(--ink)',w:2.4,dot:1}],{band:A.rBand,xl:xl(D.rhr)});
  line($('cHrv'),[{pts:D.hrv.map((p,i)=>({x:i,y:p.v})),c:'var(--ink)',w:2.4,dot:1}],{band:A.hBand,xl:xl(D.hrv)});
+ if(INT)drawIntel();
+}
+
+/* =========================================================
+   INTELLIGENCE LAYER  (all numbers computed here, in code)
+   ========================================================= */
+const MET=[
+ {k:'rhr',l:'דופק מנוחה',u:'bpm',dir:-1,f:v=>r1(v)},
+ {k:'hrv',l:'HRV',u:'ms',dir:1,f:v=>Math.round(v)},
+ {k:'sleep',l:'משך שינה',u:'ש׳',dir:1,f:v=>hm(v)},
+ {k:'eff',l:'יעילות שינה',u:'%',dir:1,f:v=>Math.round(v)},
+ {k:'deep',l:'שינה עמוקה',u:'דק׳',dir:1,f:v=>Math.round(v)},
+ {k:'resp',l:'קצב נשימה',u:'לדקה',dir:0,f:v=>r1(v)},
+ {k:'spo2',l:'SpO2',u:'%',dir:1,f:v=>r1(v)},
+ {k:'temp',l:'טמפ׳ עור (סטייה)',u:'°C',dir:0,f:v=>(v>0?'+':'')+(+v).toFixed(2)},
+ {k:'steps',l:'צעדים',u:'',dir:1,f:v=>Math.round(v).toLocaleString('he-IL')},
+ {k:'azm',l:'עומס אימון (דק׳ באזור דופק)',u:'דק׳',dir:0,f:v=>Math.round(v)},
+ {k:'vo2',l:'VO2 Max',u:'',dir:1,f:v=>r1(v)}];
+const MK=Object.fromEntries(MET.map(m=>[m.k,m]));
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const TODAY=()=>ymd(new Date());
+const inR=(rows,a,b)=>rows.filter(x=>x.d>=a&&x.d<=b);
+const vals=(rows,k)=>rows.map(x=>x[k]).filter(v=>v!=null&&!isNaN(v));
+const fmtM=(k,v)=>v==null||isNaN(v)?'–':MK[k]?MK[k].f(v):r1(v);
+const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+const rank=a=>{const ix=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(a.length);let i=0;while(i<ix.length){let j=i;while(j+1<ix.length&&ix[j+1][0]===ix[i][0])j++;for(let k=i;k<=j;k++)r[ix[k][1]]=(i+j)/2+1;i=j+1}return r};
+const pear=(x,y)=>{const mx=avg(x),my=avg(y);let a=0,b=0,c=0;for(let i=0;i<x.length;i++){const p=x[i]-mx,q=y[i]-my;a+=p*q;b+=p*p;c+=q*q}return b&&c?a/Math.sqrt(b*c):0};
+
+/* ---------- lifestyle log ---------- */
+let SAMPLE_LOG=null;
+const getLog=()=>SAMPLE_LOG||ls.get('gh_log')||{};
+const tmin=s=>{if(!s)return null;const[a,b]=s.split(':').map(Number);return a*60+(b||0)};
+function enrich(rows){
+ const log=getLog(),beds=[];
+ return rows.map((x,i)=>{const L=log[x.d]||{},o={...x};
+  if(L.caf!=null&&L.caf!==''){o.caf=+L.caf;o.cafLate=+L.caf>0&&tmin(L.cafT)!=null?(tmin(L.cafT)>=14*60?1:0):(+L.caf===0?0:null)}
+  for(const k of ['alc','energy','stress','recov','prot','kcalIn'])if(L[k]!=null&&L[k]!=='')o[k]=+L[k];
+  if(L.wType!=null&&L.wType!=='')o.game=L.wType==='game'?1:0;
+  if(x.bed!=null){const prev=beds.slice(-14);if(prev.length>=5)o.bedDev=Math.abs(x.bed-median(prev));beds.push(x.bed)}
+  const w=rows.slice(Math.max(0,i-6),i+1);if(w.length===7&&w.every(z=>z.azm!=null))o.load7=w.reduce((a,z)=>a+z.azm,0);
+  return o})}
+
+/* ---------- 1. personal baseline engine ---------- */
+function baselines(rows){
+ const t=TODAY();
+ return MET.map(m=>{
+  const all=rows.filter(x=>x[m.k]!=null);
+  const w=n=>vals(inR(rows,shift(t,-(n-1)),t),m.k);
+  const v7=w(7),v30=w(30),v90=w(90),base=vals(inR(rows,shift(t,-90),shift(t,-8)),m.k);
+  const o={m,last:all.at(-1),n90:v90.length,a7:avg(v7),a30:avg(v30),a90:avg(v90),sd90:v90.length>2?sd(v90):null,n7:v7.length};
+  if(base.length>=10&&v7.length){
+   const mb=avg(base),sb=Math.max(sd(base),1e-6),rec=all.filter(x=>x.d>=shift(t,-4)).slice(-3).map(x=>x[m.k]);
+   o.mb=mb;o.sb=sb;o.nb=base.length;
+   if(rec.length){o.z=(avg(rec)-mb)/sb;let p=0;for(let i=all.length-1;i>=0&&all[i].d>=shift(t,-30);i--){const z=(all[i][m.k]-mb)/sb;if(Math.abs(z)>=1&&Math.sign(z)===Math.sign(o.z))p++;else break}o.pers=p}
+  }
+  if(o.z==null)o.state=v90.length<7?'מעט נתונים':'אין מספיק בסיס';
+  else if(Math.abs(o.z)<1)o.state='בטווח הרגיל';
+  else o.state=`${o.z>0?'מעל לרגיל':'מתחת לרגיל'}${o.pers>=2?` · ${o.pers} ימים`:' · מדידה אחרונה'}`;
+  o.tone=o.z==null||Math.abs(o.z)<1?'':m.dir===0?(Math.abs(o.z)>=1.5&&o.pers>=2?'warn':''):(Math.sign(o.z)===m.dir?'good':(o.pers>=2?'warn':''));
+  return o}).filter(o=>o.n90>0||o.last);
+}
+
+/* ---------- 2. correlation discovery engine ---------- */
+const V={
+ steps:{l:'צעדים',kind:'beh'},azm:{l:'עומס אימון (AZM)',kind:'beh'},exMin:{l:'דקות אימון',kind:'beh'},exLate:{l:'אימון שהסתיים אחרי 19:00',kind:'beh',bin:1},
+ load7:{l:'עומס מצטבר 7 ימים',kind:'beh'},cal:{l:'קלוריות שנשרפו',kind:'beh'},game:{l:'יום משחק (מהיומן)',kind:'beh',bin:1},
+ caf:{l:'כוסות קפאין',kind:'beh'},cafLate:{l:'קפאין אחרי 14:00',kind:'beh',bin:1},alc:{l:'משקאות אלכוהול',kind:'beh'},
+ stress:{l:'סטרס (1–10)',kind:'beh'},prot:{l:'חלבון (ג׳)',kind:'beh'},kcalIn:{l:'קלוריות שנאכלו',kind:'beh'},
+ sleep:{l:'משך שינה',kind:'slp'},eff:{l:'יעילות שינה',kind:'slp'},deep:{l:'שינה עמוקה',kind:'slp'},bed:{l:'שעת הירדמות',kind:'slp'},bedDev:{l:'סטייה משעת השינה הרגילה',kind:'slp'},
+ hrv:{l:'HRV',kind:'rec'},rhr:{l:'דופק מנוחה',kind:'rec'},resp:{l:'קצב נשימה',kind:'rec'},temp:{l:'טמפ׳ עור',kind:'rec'},
+ energy:{l:'אנרגיה (1–10)',kind:'sub'},recov:{l:'תחושת התאוששות (1–10)',kind:'sub'}};
+const CONF={azm:'ימי משחק, שעת האימון, שינה באותו לילה',exLate:'ימי משחק (תמיד בערב), עומס האימון עצמו',load7:'שינה, סטרס, מחלה',steps:'ימי משחק, יום בשבוע',
+ caf:'שינה קצרה בלילה הקודם (שותים יותר כשעייפים)',cafLate:'ימים ארוכים, סטרס',alc:'סופי שבוע, שעת שינה מאוחרת, אירועים',stress:'עומס עבודה/לימודים, שינה',
+ sleep:'עומס אימון ביום הקודם, אלכוהול, סטרס',eff:'אלכוהול, אימון מאוחר',bed:'משחקי ערב, סופי שבוע',bedDev:'משחקי ערב, סופי שבוע',deep:'עומס אימון, אלכוהול'};
+function corrTest(x,y,t){
+ const n=x.length;if(n<14)return null;
+ const rx=rank(x),ry=rank(y),rt=rank(t),rxy=pear(rx,ry),rxt=pear(rx,rt),ryt=pear(ry,rt);
+ const den=Math.sqrt((1-rxt*rxt)*(1-ryt*ryt));const r=den>1e-9?(rxy-rxt*ryt)/den:rxy;
+ const rc=Math.max(-.999,Math.min(.999,r)),se=1/Math.sqrt(Math.max(1,n-4)),z=Math.atanh(rc)/se;
+ return{r,n,p:2*(1-Phi(Math.abs(z))),lo:Math.tanh(Math.atanh(rc)-1.96*se),hi:Math.tanh(Math.atanh(rc)+1.96*se)};
+}
+function discover(rowsE,expDone){
+ const idx=new Map(rowsE.map((x,i)=>[x.d,i])),pairs=[];
+ const P=Object.keys(V),out=[];
+ const add=(a,b,lag)=>pairs.push([a,b,lag]);
+ for(const a of P){const ka=V[a].kind;
+  for(const b of P){if(a===b)continue;const kb=V[b].kind;
+   if(ka==='beh'&&(kb==='slp'||kb==='rec'||kb==='sub')&&b!=='bed'&&b!=='bedDev')add(a,b,1);
+   if(ka==='slp'&&(kb==='rec'||kb==='sub'))add(a,b,0);
+   if(a==='bedDev'&&(b==='eff'||b==='sleep'||b==='deep'))add(a,b,0);}}
+ for(const [a,b,lag] of pairs){
+  const X=[],Y=[],T=[],dts=[];
+  for(const r of rowsE){const xa=r[a];if(xa==null||isNaN(xa))continue;const j=idx.get(lag?shift(r.d,lag):r.d);if(j==null)continue;const yb=rowsE[j][b];if(yb==null||isNaN(yb))continue;X.push(xa);Y.push(yb);T.push(j);dts.push(r.d)}
+  if(V[a].bin){const ones=X.filter(v=>v===1).length;if(ones<4||X.length-ones<4)continue}
+  if(new Set(X).size<3&&!V[a].bin)continue;
+  const res=corrTest(X,Y,T);if(!res)continue;
+  let hiG,loG;if(V[a].bin){hiG=Y.filter((_,i)=>X[i]===1);loG=Y.filter((_,i)=>X[i]===0)}else{const md=median(X);hiG=Y.filter((_,i)=>X[i]>md);loG=Y.filter((_,i)=>X[i]<=md)}
+  out.push({a,b,lag,...res,from:dts[0],to:dts.at(-1),hiM:avg(hiG),loM:avg(loG),nHi:hiG.length,nLo:loG.length,exp:(expDone||[]).some(e=>EXP_LIB[e.key]?.var===a)})}
+ const s=[...out].sort((x,y)=>x.p-y.p),m=s.length;let mn=1;
+ for(let i=m-1;i>=0;i--){mn=Math.min(mn,s[i].p*m/(i+1));s[i].q=mn}
+ return out.sort((x,y)=>Math.abs(y.r)-Math.abs(x.r));
+}
+const strength=r=>{const a=Math.abs(r);return a<.1?'זניח':a<.3?'חלש':a<.5?'בינוני':'חזק'};
+const fmtV=(k,v)=>v==null||isNaN(v)?'–':k==='bed'?hm(((v%1440)+1440)%1440):k==='sleep'?hm(v):(k==='exLate'||k==='cafLate'||k==='game')?(v?'כן':'לא'):MK[k]?MK[k].f(v):r1(v);
+function corrText(c){
+ const A=V[c.a].l,B=V[c.b].l,when=c.lag?' למחרת':' באותו לילה/יום';
+ const dirWord=c.r>0?'גבוה יותר':'נמוך יותר';
+ const lead=V[c.a].bin?`בימים עם "${A}"`:`כש"${A}" גבוה מהחציון שלך`;
+ return{title:`${A} ← → ${B}`,sent:`${lead}, ${B}${when} נוטה להיות ${dirWord}: ${fmtV(c.b,c.hiM)} לעומת ${fmtV(c.b,c.loM)} (${c.nHi}/${c.nLo} ימים).`};
+}
+
+/* ---------- 3. anomaly detection ---------- */
+const AN=[{k:'rhr',bad:1,ex:'עומס אימונים, שינה קצרה, אלכוהול, התייבשות, סטרס, או תחילת מחלה'},
+ {k:'hrv',bad:-1,ex:'עומס אימונים מצטבר, שינה לא מספקת, אלכוהול, סטרס, או תחילת מחלה'},
+ {k:'resp',bad:1,ex:'מאמץ גבוה, אלכוהול, חדר חם, או תחילת מחלה'},
+ {k:'temp',bad:0,ex:'טמפרטורת החדר, שמיכה, אלכוהול, או תחילת מחלה'},
+ {k:'sleep',bad:-1,ex:'משחקי ערב, שעת שינה מאוחרת, קפאין, סטרס'},
+ {k:'eff',bad:-1,ex:'אלכוהול, אימון מאוחר, קפאין, רעש או חום בחדר'},
+ {k:'spo2',bad:-1,ex:'תנוחת שינה, התאמת השעון ליד, או גודש באף'},
+ {k:'steps',bad:-1,min:3,ex:'ימי מנוחה, עבודה ישיבתית, מחלה או פציעה'}];
+function anomalies(rows){
+ const t=TODAY(),out=[];
+ for(const a of AN){
+  const base=vals(inR(rows,shift(t,-90),shift(t,-8)),a.k);if(base.length<14)continue;
+  const med=median(base),mad=1.4826*median(base.map(v=>Math.abs(v-med)))||sd(base)||1;
+  const rec=rows.filter(x=>x[a.k]!=null&&x.d>=shift(t,-21));if(!rec.length)continue;
+  if(rec.at(-1).d<shift(t,-3))continue;
+  const z=x=>(x[a.k]-med)/mad,flag=x=>a.bad?z(x)*a.bad>=2:Math.abs(z(x))>=2;
+  let k=0;for(let i=rec.length-1;i>=0&&flag(rec[i]);i--)k++;
+  const zl=z(rec.at(-1));
+  const minK=a.min||2;
+  if(k>=minK||Math.abs(zl)>=3.5&&(a.bad?zl*a.bad>0:true)){
+   const seg=rec.slice(-Math.max(k,1));
+   out.push({...a,l:MK[a.k].l,days:k,since:seg[0].d,cur:avg(seg.map(x=>x[a.k])),med,z:avg(seg.map(z)),single:k<minK,
+    watch:k>=3?'שווה לעקוב מקרוב ב־2–3 הימים הקרובים.':k>=minK?'אם זה נמשך עוד יומיים, כדאי להוריד עומס.':'מדידה בודדת: לא מסיקים ממנה כלום לבד, רק מסתכלים מחר.'})}
+ }
+ const sys=out.filter(o=>!o.single&&['rhr','hrv','resp','temp'].includes(o.k)).length;
+ return{list:out,combo:sys>=3};
+}
+
+/* ---------- 4. predictive analytics ---------- */
+function forecast(rows,k,h=7){
+ const t=TODAY(),pts=rows.filter(x=>x[k]!=null&&x.d>=shift(t,-41)).map(x=>({x:Math.round((dOf(x.d)-dOf(t))/864e5),y:+x[k]}));
+ if(pts.length<21)return{k,ok:false,n:pts.length};
+ const n=pts.length,mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));let sxx=0,sxy=0;for(const p of pts){sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my)}
+ const b=sxy/sxx,a=my-b*mx,res=pts.map(p=>p.y-(a+b*p.x)),s=Math.sqrt(res.reduce((q,e)=>q+e*e,0)/(n-2)),seb=s/Math.sqrt(sxx),tb=b/seb;
+ const sig=Math.abs(tb)>=2,fx=x=>sig?a+b*x:my;
+ const pi=x=>1.31*s*Math.sqrt(1+1/n+(sig?(x-mx)**2/sxx:0));
+ const fut=[];for(let x=1;x<=h;x++)fut.push({x,y:fx(x),lo:fx(x)-pi(x),hi:fx(x)+pi(x)});
+ return{k,ok:true,n,pts,fut,slopeW:b*7,sig,from:shift(t,pts[0].x),yh:fut.at(-1)};
+}
+function loadProj(rows){
+ const t=TODAY(),az=[];for(let i=-27;i<=0;i++){const r=rows.find(x=>x.d===shift(t,i));az.push(r?.azm??null)}
+ if(az.filter(v=>v!=null).length<21)return null;
+ const z=az.map(v=>v||0),ac=z.slice(-7).reduce((a,b)=>a+b,0),ch=z.reduce((a,b)=>a+b,0)/4;
+ const nextCh=(z.slice(-21).reduce((a,b)=>a+b,0)+ac)/4;
+ return{ac,ch,ratio:ch?ac/ch:null,next:nextCh?ac/nextCh:null};
+}
+
+/* ---------- 5. experiments ---------- */
+const EXP_LIB={
+ bedtime:{title:'שעת שינה קבועה',hyp:'הירדמות באותה שעה (±30 דק׳) תשפר את יעילות השינה ואת ה־HRV.',obj:'להיכנס למיטה כל ערב באותה שעה ±30 דק׳, גם אחרי משחקים.',metrics:['eff','hrv','sleep'],days:14,var:'bedDev'},
+ sleep30:{title:'עוד 30 דקות שינה',hyp:'30 דק׳ שינה נוספות יעלו את ה־HRV ויורידו את דופק המנוחה.',obj:'להקדים את ההליכה לישון ב־30 דק׳.',metrics:['hrv','rhr','sleep'],days:14,var:'sleep'},
+ early:{title:'אימונים עד 19:00',hyp:'סיום אימון כוח עד 19:00 ישפר את השינה באותו לילה.',obj:'לסיים אימוני כוח עד 19:00 (משחקים לפי הלו״ז).',metrics:['eff','sleep','hrv'],days:21,var:'exLate'},
+ nocaf:{title:'בלי קפאין אחרי 12:00',hyp:'קפאין אחרון עד הצהריים ישפר את משך ויעילות השינה.',obj:'קפאין אחרון עד 12:00.',metrics:['sleep','eff','hrv'],days:14,var:'cafLate'},
+ rest:{title:'יום התאוששות נוסף',hyp:'יום מנוחה מלא נוסף בשבוע יעלה את ה־HRV ויוריד את דופק המנוחה.',obj:'יום אחד נוסף בשבוע בלי חדר כושר ובלי עצימות.',metrics:['hrv','rhr'],days:21,var:'azm'},
+ noalc:{title:'שבועיים בלי אלכוהול',hyp:'הפסקת אלכוהול תשפר HRV, דופק מנוחה ויעילות שינה.',obj:'0 משקאות במשך 14 יום.',metrics:['hrv','rhr','eff'],days:14,var:'alc'}};
+function suggestExp(rowsE,lp){
+ const t=TODAY(),r30=inR(rowsE,shift(t,-29),t),out=[];
+ const beds=vals(r30,'bed');if(beds.length>=10&&sd(beds)>45)out.push(['bedtime',`שעת ההירדמות שלך זזה בממוצע ב־${Math.round(sd(beds))} דק׳ (30 יום, ${beds.length} לילות).`]);
+ const sl=vals(r30,'sleep');if(sl.length>=10&&avg(sl)<420)out.push(['sleep30',`ממוצע שינה ${hm(avg(sl))} ב־30 יום (${sl.length} לילות), מתחת ל־7 שעות.`]);
+ const late=r30.filter(x=>x.exLate===1).length;if(late>=4)out.push(['early',`${late} אימונים הסתיימו אחרי 19:00 ב־30 יום.`]);
+ const cl=r30.filter(x=>x.cafLate===1).length;if(cl>=3)out.push(['nocaf',`רשמת קפאין אחרי 14:00 ב־${cl} ימים מתוך 30.`]);
+ const al=r30.filter(x=>x.alc>0).length;if(al>=3)out.push(['noalc',`רשמת אלכוהול ב־${al} ימים מתוך 30.`]);
+ const low=inR(rowsE,shift(t,-13),t).filter(x=>x.azm!=null&&x.azm<10).length;
+ if((lp&&lp.ratio>1.2)||low<2)out.push(['rest',lp&&lp.ratio>1.2?`העומס השבוע גבוה ב־${Math.round((lp.ratio-1)*100)}% מהממוצע החודשי.`:`רק ${low} ימים קלים ב־14 הימים האחרונים.`]);
+ return out;
+}
+function expResult(e,rowsE){
+ const t=TODAY(),end=e.end||t;
+ const isPaused=d=>(e.pauses||[]).some(p=>d>=p[0]&&d<=(p[1]||t));
+ const during=inR(rowsE,e.start,end).filter(x=>!isPaused(x.d));
+ return EXP_LIB[e.key].metrics.map(k=>{const b=e.base?.[k],v=vals(during,k);
+  if(!b||b.n<5)return{k,msg:'אין בסיס מספיק לפני הניסוי'};
+  if(v.length<5)return{k,n:v.length,b,msg:`מוקדם מדי (${v.length} ימים עם נתון)`};
+  const m=avg(v),s=sd(v),se=Math.sqrt(s*s/v.length+b.sd*b.sd/b.n)||1,z=(m-b.m)/se,p=2*(1-Phi(Math.abs(z)));
+  const good=MK[k].dir===0?null:Math.sign(m-b.m)===MK[k].dir;
+  const conf=v.length<7?'נמוכה (מעט ימים)':p<.05?'גבוהה':p<.2?'בינונית':'נמוכה';
+  return{k,n:v.length,b,m,diff:m-b.m,p,good,conf}});
+}
+
+/* ---------- 6. daily briefing (code-generated, evidence-based) ---------- */
+function briefing(rowsE,B,ANs,A,C,lp){
+ const t=TODAY(),y=shift(t,-1),R=new Map(rowsE.map(x=>[x.d,x])),ry=R.get(y)||{},rt=R.get(t)||{};
+ const a30=k=>avg(vals(inR(rowsE,shift(t,-30),shift(t,-1)),k)),pct=(v,b)=>b?Math.round((v-b)/b*100):0,sg=n=>n>0?'+'+n:''+n;
+ const sec=[];
+ // yesterday
+ const yl=[];if(ry.steps!=null)yl.push(`${ry.steps.toLocaleString('he-IL')} צעדים (${sg(pct(ry.steps,a30('steps')))}% מהממוצע של 30 יום)`);
+ if(ry.azm!=null)yl.push(`${ry.azm} דק׳ באזור דופק${ry.azm>=40?' (יום עמוס)':ry.azm<10?' (יום קל)':''}`);
+ if(ry.exN)yl.push(`${ry.exN} אימון/ים, ${ry.exMin} דק׳${ry.exLate?', הסתיים אחרי 19:00':''}`);
+ sec.push(['מה קרה אתמול',yl.length?yl.join(' · '):'אין נתוני פעילות לאתמול.']);
+ // sleep
+ if(rt.sleep){const sl=[`${hm(rt.sleep)} שינה (ממוצע 30 יום: ${hm(a30('sleep')||0)})`];
+  if(rt.eff!=null)sl.push(`יעילות ${rt.eff}% (רגיל ${Math.round(a30('eff')||0)}%)`);
+  if(rt.deep!=null)sl.push(`${rt.deep} דק׳ שינה עמוקה`);
+  if(rt.bed!=null){const mb=median(vals(inR(rowsE,shift(t,-30),y),'bed'));if(mb!=null){const df=Math.round(rt.bed-mb);sl.push(`נרדמת ב־${hm(rt.bed%1440)}, ${Math.abs(df)<15?'בשעה הרגילה':`${Math.abs(df)} דק׳ ${df>0?'מאוחר':'מוקדם'} מהרגיל`}`)}}
+  sec.push(['איך ישנת',sl.join(' · ')])}else sec.push(['איך ישנת','עוד אין נתוני שינה ללילה האחרון. פתח את Google Health באייפון כדי לסנכרן.']);
+ // recovery
+ const rb=B.find(o=>o.m.k==='rhr'),hb=B.find(o=>o.m.k==='hrv');const rl=[];
+ if(rt.hrv!=null&&hb?.mb!=null)rl.push(`HRV ${rt.hrv} (בסיס ${Math.round(hb.mb)}±${Math.round(hb.sb)})`);
+ if(rt.rhr!=null&&rb?.mb!=null)rl.push(`דופק מנוחה ${r1(rt.rhr)} (בסיס ${r1(rb.mb)})`);
+ if(A.ready!=null)rl.push(`ציון מוכנות ${A.ready}/100`);
+ sec.push(['כמה התאוששת',rl.length?rl.join(' · '):'אין עדיין מספיק נתונים להשוואה לבסיס.']);
+ // changes vs baseline
+ const ch=B.filter(o=>o.z!=null&&Math.abs(o.z)>=1).sort((a,b)=>Math.abs(b.z)-Math.abs(a.z)).slice(0,3)
+  .map(o=>`${o.m.l}: ${fmtM(o.m.k,o.last[o.m.k])} לעומת ${fmtM(o.m.k,o.mb)} בבסיס (${o.z>0?'+':''}${o.z.toFixed(1)} סטיות תקן${o.pers>=2?`, ${o.pers} ימים ברצף`:''})`);
+ sec.push(['מה השתנה לעומת הרגיל',ch.length?ch.join(' · '):'כל המדדים בטווח הרגיל שלך (פחות מסטיית תקן אחת).']);
+ // attention
+ const at=ANs.list.filter(x=>!x.single).map(x=>`${x.l} חורג כבר ${x.days} ימים`);
+ sec.push(['שים לב היום',at.length?at.join(' · ')+'.'+(ANs.combo?' כמה מדדים זזים יחד — מעקב צמוד.':''):'אין חריגות מתמשכות.']);
+ // top action
+ let act=A.plan[0]?`${A.plan[0][1]}: ${A.plan[0][2]}`:'';
+ const anHR=ANs.list.find(x=>!x.single&&(x.k==='rhr'||x.k==='hrv'));
+ if(anHR)act=`יום קל ושינה מוקדמת: ${anHR.l} חורג ${anHR.days} ימים ברצף, וזה האות הכי ברור שהגוף צריך הפחתת עומס.`;
+ else if(lp?.ratio>1.3)act=`להוריד עומס: העומס השבוע גבוה ב־${Math.round((lp.ratio-1)*100)}% מהממוצע החודשי (${lp.ac} לעומת ${Math.round(lp.ch)} דק׳).`;
+ else{const bp=A.plan.find(p=>p[0]==='שינה');const w7=vals(inR(rowsE,shift(t,-6),t),'sleep');if(bp&&w7.length&&avg(w7)<420)act=`${bp[1]}: ממוצע השינה השבוע ${hm(avg(w7))}, זו הנקודה עם הכי הרבה רווח.`}
+ sec.push(['הפעולה הכי מועילה',act||'להמשיך כרגיל.']);
+ const top=C.find(c=>c.q<.1);if(top){const tx=corrText(top);sec.push(['תגלית מהנתונים שלך',tx.sent+` (ρ=${top.r.toFixed(2)}, ${top.n} ימים)`])}
+ return{d:t,sec};
+}
+
+/* ---------- 7. weekly report ---------- */
+function weekly(rowsE,C,ANs,lp){
+ const t=TODAY(),wk=i=>inR(rowsE,shift(t,-6-7*i),shift(t,-7*i));
+ const defs=[['rhr','avg'],['hrv','avg'],['sleep','avg'],['eff','avg'],['deep','avg'],['steps','avg'],['azm','sum'],['bed','sd']];
+ const rowsOut=defs.map(([k,how])=>{const f=w=>{const v=vals(w,k);if(v.length<4)return null;return how==='avg'?avg(v):how==='sum'?v.reduce((a,b)=>a+b,0)*(7/v.length):sd(v)};
+  const cur=f(wk(0)),prev=[1,2,3].map(i=>f(wk(i))).filter(v=>v!=null);
+  if(cur==null||prev.length<2)return{k,how,cur,prev:prev.length?avg(prev):null,flag:null};
+  const pm=avg(prev),ps=Math.max(sd(prev),Math.abs(pm)*.03),dlt=cur-pm,big=Math.abs(dlt)>ps;
+  const dir=how==='sd'?-1:MK[k].dir;return{k,how,cur,prev:pm,dlt,flag:big?(dir===0?'change':Math.sign(dlt)===dir?'up':'down'):null}});
+ const lab=r=>r.how==='sd'?'קביעות שעת השינה (סטיית תקן)':r.how==='sum'?MK[r.k].l+' (סה״כ)':MK[r.k].l;
+ const fv=(r,v)=>v==null?'–':r.how==='sd'?Math.round(v)+' דק׳':fmtM(r.k,v);
+ const imp=rowsOut.filter(r=>r.flag==='up').map(r=>`${lab(r)}: ${fv(r,r.cur)} לעומת ${fv(r,r.prev)}`);
+ const det=rowsOut.filter(r=>r.flag==='down').map(r=>`${lab(r)}: ${fv(r,r.cur)} לעומת ${fv(r,r.prev)}`);
+ const recs=[];const get=k=>rowsOut.find(r=>r.k===k&&r.how!=='sd');const bs=rowsOut.find(r=>r.how==='sd');
+ if(lp?.ratio>1.3)recs.push(`להוריד עומס: יחס העומס ${lp.ratio.toFixed(2)} (מעל 1.3). שבץ יום קל בין משחקים.`);
+ if(get('sleep')?.cur!=null&&get('sleep').cur<420)recs.push(`שינה: ממוצע ${hm(get('sleep').cur)} השבוע. מטרה: 7.5 ש׳, להקדים 30 דק׳.`);
+ if(bs?.cur!=null&&bs.cur>45)recs.push(`קביעות: שעת ההירדמות זזה ב־${Math.round(bs.cur)} דק׳. לקבע שעה ±30 דק׳.`);
+ if(get('hrv')?.flag==='down')recs.push(`HRV ירד לעומת 3 השבועות הקודמים — לשמור על יום מנוחה מלא השבוע.`);
+ if(lp?.ratio!=null&&lp.ratio<.7)recs.push(`העומס נמוך ב־${Math.round((1-lp.ratio)*100)}% מהרגיל — אם זה לא מכוון, להחזיר אימון אחד.`);
+ const topC=C.filter(c=>c.q<.1).slice(0,2).map(c=>corrText(c).sent);
+ if(recs.length<3&&topC.length)recs.push('לבדוק בניסוי את הקשר שנמצא: '+topC[0]);
+ return{d:t,rows:rowsOut,lab,fv,imp,det,recs:recs.slice(0,3),topC,an:ANs.list.filter(a=>!a.single&&a.since>=shift(t,-6)).map(a=>`${a.l} (${a.days} ימים)`),lp};
+}
+
+/* ---------- 8. Ask Claude: prompt builder ---------- */
+function buildPrompt(q,rowsE,B,C,ANs,BR){
+ const t=TODAY(),r=inR(rowsE,shift(t,-119),t);
+ const cols=['d','rhr','hrv','sleep','eff','deep','bed','wake','resp','spo2','temp','vo2','steps','azm','exMin','exLate','caf','cafLate','alc','game','energy','stress','recov'];
+ const csv=[cols.join(',')].concat(r.map(x=>cols.map(c=>x[c]==null?'':c==='bed'||c==='wake'?hm(((x[c]%1440)+1440)%1440):x[c]).join(','))).join('\n');
+ const notes=Object.entries(getLog()).filter(([d,L])=>L.note&&d>=shift(t,-60)).map(([d,L])=>`${d}: ${L.note}`).join('\n');
+ const bl=B.map(o=>`${o.m.l}: אחרון ${fmtM(o.m.k,o.last?.[o.m.k])}, 7י ${fmtM(o.m.k,o.a7)}, 30י ${fmtM(o.m.k,o.a30)}, 90י ${fmtM(o.m.k,o.a90)}, SD90 ${o.sd90==null?'–':r1(o.sd90)}, מצב: ${o.state}`).join('\n');
+ const cr=C.filter(c=>c.q<.2).slice(0,8).map(c=>`${corrText(c).sent} ρ=${c.r.toFixed(2)}, n=${c.n}, p=${c.p.toFixed(3)}, q=${c.q.toFixed(3)}, ${c.from}–${c.to}`).join('\n')||'לא נמצאו קשרים מובהקים.';
+ const an=ANs.list.map(a=>`${a.l}: ${a.days} ימים מאז ${a.since}, ממוצע ${fmtM(a.k,a.cur)} מול חציון ${fmtM(a.k,a.med)}`).join('\n')||'אין.';
+ const br=BR?BR.sec.map(s=>`${s[0]}: ${s[1]}`).join('\n'):'';
+ return `אתה אנליסט נתוני בריאות אישי. ענה בעברית, בקצרה ולעניין.
+כללים: השתמש רק בנתונים שלמטה. לכל טענה ציין מספרים ותקופה. אם חסר נתון — אמור זאת במפורש. אל תמציא מדידות. קשר סטטיסטי אינו סיבתיות. אל תאבחן מצבים רפואיים. הפרד בין עובדה, השערה ותחזית. בסוף, המלצה מעשית אחת.
+הקשר על המשתמש: ${ls.get('gh_ctx')||'לא צוין'}. שעון Fitbit Air. היום: ${t}.
+
+## בסיס אישי
+${bl}
+
+## חריגות מתמשכות
+${an}
+
+## קשרים שנמצאו (Spearman חלקי בקרת מגמת זמן, תיקון FDR)
+${cr}
+
+## תדריך היום
+${br}
+
+## יומן הערות (60 יום)
+${notes||'אין'}
+
+## נתונים יומיים — 120 יום (bed/wake בשעות; sleep, deep, exMin בדקות; temp = סטייה מהבסיס ב־°C; exLate/cafLate/game = 0/1)
+${csv}
+
+## השאלה
+${q}`;
 }
 
 /* ---------- render ---------- */
@@ -417,7 +883,185 @@ function render(live){
  $('azm').innerHTML=az.map(x=>`<div><span>${esc(wd(x.d))} ${esc(dm(x.d))}</span><em class="${x.v>=40?'ok':''}" style="width:${x.v/mx*100}%"></em><span>${x.v}</span></div>`).join('');
  $('patterns').innerHTML=A.pat.map(([b,h,p])=>`<div><b>${esc(b)}</b><strong>${esc(h)}</strong><p>${esc(p)}</p></div>`).join('');
  charts();
+ renderIntel(live);
 }
+
+/* ---------- intelligence UI ---------- */
+let INT=null,exK='hrv',exN=90;
+const wkKey=d=>shift(d,-dOf(d).getDay());
+function runIntel(live){
+ SAMPLE_LOG=live?null:(D.sampleLog||null);
+ const rowsE=enrich(D.rows||[]),expAll=ls.get('gh_exp')||[];
+ const B=baselines(rowsE),C=discover(rowsE,expAll.filter(e=>e.status==='done')),ANs=anomalies(rowsE),lp=loadProj(rowsE);
+ const BR=briefing(rowsE,B,ANs,A,C,lp),W=weekly(rowsE,C,ANs,lp);
+ const WK={d:W.d,key:wkKey(W.d),imp:W.imp,det:W.det,recs:W.recs,topC:W.topC,an:W.an,
+  lp:W.lp&&W.lp.ratio!=null?`יחס עומס (7 ימים מול ממוצע 4 שבועות): ${W.lp.ratio.toFixed(2)} — ${W.lp.ac} לעומת ${Math.round(W.lp.ch)} דק׳ בשבוע.`:'',
+  rows:W.rows.map(r=>({label:W.lab(r),cs:W.fv(r,r.cur),ps:W.fv(r,r.prev),flag:r.flag,dlt:r.dlt}))};
+ INT={rowsE,B,C,ANs,lp,BR,WK,live};
+ if(live){const bs=ls.get('gh_briefs')||{};bs[BR.d]=BR;const kb=Object.keys(bs).sort();while(kb.length>90)delete bs[kb.shift()];ls.set('gh_briefs',bs);
+  const ws=ls.get('gh_weeks')||{};ws[WK.key]=WK;const kw=Object.keys(ws).sort();while(kw.length>52)delete ws[kw.shift()];ls.set('gh_weeks',ws)}
+}
+function renderIntel(live){
+ runIntel(live);
+ renderBrief();renderBase();renderAnom();renderExploreCtl();renderCorr();renderPred();renderWeek();renderExp();renderLog();renderAsk();
+ drawIntel();
+}
+/* brief */
+function renderBrief(){
+ const bs=INT.live?(ls.get('gh_briefs')||{}):{[INT.BR.d]:INT.BR},keys=Object.keys(bs).sort().reverse(),sel=$('briefPick'),cur=sel.value&&bs[sel.value]?sel.value:keys[0];
+ sel.innerHTML=keys.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(wd(k))} ${esc(dm(k))}${k===TODAY()?' (היום)':''}</option>`).join('');
+ const b=bs[cur]||INT.BR;$('briefBody').innerHTML=b.sec.map(([h,p])=>`<div><b>${esc(h)}</b><p>${esc(p)}</p></div>`).join('');
+}
+/* baseline */
+function renderBase(){
+ $('baseBody').innerHTML=INT.B.map(o=>{const k=o.m.k,lv=o.last?.[k],ld=o.last?.d,old=ld&&ld<shift(TODAY(),-2);
+  return `<tr><td>${esc(o.m.l)}</td><td>${esc(fmtM(k,lv))}${old?`<span class="small2"> (${esc(dm(ld))})</span>`:''}</td><td>${esc(fmtM(k,o.a7))}</td><td>${esc(fmtM(k,o.a30))}</td><td>${esc(fmtM(k,o.a90))}</td><td>${o.sd90==null?'–':esc(k==='sleep'?Math.round(o.sd90)+' דק׳':k==='temp'?o.sd90.toFixed(2):k==='steps'||k==='azm'?Math.round(o.sd90).toLocaleString('he-IL'):r1(o.sd90))}</td><td class="${o.tone==='good'?'up':o.tone==='warn'?'dn':'eq'}">${esc(o.state)}</td></tr>`}).join('');
+}
+/* anomalies */
+function renderAnom(){
+ const L=INT.ANs.list,h=[];
+ if(INT.ANs.combo)h.push(`<div class="warn"><b>כמה מדדים חורגים יחד</b><p>שלושה מדדים או יותר (מתוך דופק מנוחה, HRV, קצב נשימה וטמפרטורה) חורגים מהבסיס בו־זמנית. זה דפוס ששווה לעקוב אחריו. אם יש גם תסמינים, כדאי לפנות לגורם רפואי. זו לא אבחנה.</p></div>`);
+ for(const a of L)h.push(`<div class="${a.single?'':'warn'}"><b>${esc(a.l)}: ${esc(fmtM(a.k,a.cur))} לעומת ${esc(fmtM(a.k,a.med))} בבסיס</b>
+  <p>${a.single?'מדידה בודדת חריגה':`חורג ${a.days} ימים ברצף, מאז ${esc(dm(a.since))}`} · ${Math.abs(a.z).toFixed(1)} סטיות (חציון ו־MAD של 90 יום)</p>
+  <p class="meta">הסברים אפשריים: ${esc(a.ex)}.</p><p><b style="display:inline;font-size:15px">מעקב:</b> ${esc(a.watch)}</p></div>`);
+ if(!L.length)h.push(`<div class="good"><b>אין חריגות</b><p>נבדקו: ${AN.map(a=>MK[a.k].l).join(', ')} — הכול בטווח הרגיל שלך.</p></div>`);
+ $('anomBody').innerHTML=h.join('');
+}
+/* explore */
+function renderExploreCtl(){
+ const has=MET.filter(m=>INT.rowsE.some(x=>x[m.k]!=null));if(!has.find(m=>m.k===exK))exK=has[0]?.k||'hrv';
+ $('exMetrics').innerHTML=has.map(m=>`<button class="chip" data-k="${m.k}" aria-pressed="${m.k===exK}">${esc(m.l)}</button>`).join('');
+ $('exRange').innerHTML=[7,30,90,365].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${n===exN}">${n} ימים</button>`).join('');
+}
+function drawExplore(){
+ if(!INT)return;const t=TODAY(),k=exK,rows=inR(INT.rowsE,shift(t,-(exN-1)),t).filter(x=>x[k]!=null);
+ const pts=rows.map(x=>({x:Math.round((dOf(x.d)-dOf(t))/864e5),y:+x[k]}));
+ const roll=pts.map((p,i)=>{const w=pts.filter(q=>q.x<=p.x&&q.x>p.x-7);return{x:p.x,y:avg(w.map(q=>q.y))}});
+ const b=INT.B.find(o=>o.m.k===k),band=b?.a90!=null&&b.sd90!=null?[b.a90-b.sd90,b.a90+b.sd90]:null;
+ const xl=pts.length?[[pts[0].x,dm(rows[0].d)],[pts.at(-1).x,dm(rows.at(-1).d)]]:[];
+ line($('cEx'),[{pts,c:'var(--mute)',w:1.2},{pts:roll,c:'var(--ink)',w:2.6,dot:1}],{band,xl,yf:k==='sleep'?v=>hm(v):null});
+ const f7=vals(rows.slice(0,7),k),l7=vals(rows.slice(-7),k);
+ $('exNote').textContent=pts.length?`קו דק: ערך יומי. קו עבה: ממוצע נע 7 ימים. פס ירוק: ממוצע 90 יום ± סטיית תקן. ${rows.length} מדידות. ${exN>=14&&f7.length&&l7.length?`תחילת התקופה ${fmtM(k,avg(f7))}, סופה ${fmtM(k,avg(l7))}.`:''}`:'אין נתונים בתקופה הזו.';
+}
+/* correlations */
+function renderCorr(){
+ const C=INT.C,seenB=new Set(),sig=C.filter(c=>c.q<.1&&!seenB.has(c.b)&&seenB.add(c.b)).slice(0,6),h=[];
+ const card=(c,hyp)=>{const tx=corrText(c),conf=CONF[c.a]||'מגמות זמן, יום בשבוע';
+  return `<div class="${hyp?'':c.r*(MK[c.b]?.dir||1)>0?'good':'warn'}"><span class="tag">${c.exp?'נתמך בניסוי':'תצפיתי'}</span>${hyp?'<span class="tag">השערה – לא מובהק</span>':''}<b>${esc(tx.title)}</b><p>${esc(tx.sent)}</p>
+  <p class="meta">קשר ${strength(c.r)} ${c.r>0?'חיובי':'שלילי'}: ρ=${c.r.toFixed(2)} (95%: ${c.lo.toFixed(2)} עד ${c.hi.toFixed(2)}) · ${c.n} תצפיות · ${esc(dm(c.from))}–${esc(dm(c.to))} · ${c.p<.001?'p<0.001':'p='+c.p.toFixed(3)}, q=${c.q.toFixed(3)}</p>
+  <p class="meta">גורמים מבלבלים אפשריים: ${esc(conf)}.</p></div>`};
+ for(const c of sig)h.push(card(c));
+ if(!sig.length){h.push(`<div><b>עוד לא נמצא קשר מובהק</b><p>נבדקו ${C.length} צמדים. כדי לזהות קשרים אמינים צריך בדרך כלל 30+ ימים, ורישום ביומן מוסיף משתנים.</p></div>`);
+  for(const c of C.slice(0,2))h.push(card(c,1))}
+ $('corrBody').innerHTML=h.join('');$('corrN').textContent=C.length;
+ $('corrAll').innerHTML=[...C].sort((a,b)=>a.q-b.q).map(c=>`<tr><td>${esc(V[c.a].l)}</td><td>${esc(V[c.b].l)}${c.lag?' (למחרת)':''}</td><td>${c.r.toFixed(2)}</td><td>${c.n}</td><td>${c.q.toFixed(2)}</td></tr>`).join('');
+}
+/* predictions */
+const PK=['rhr','hrv','sleep'];
+function renderPred(){
+ const t=TODAY();
+ $('predBody').innerHTML=PK.map(k=>{const f=forecast(INT.rowsE,k);
+  if(!f.ok)return `<div><h3>${esc(MK[k].l)}</h3><p class="small2">אין מספיק נתונים לתחזית (${f.n} מתוך 21 ימים נדרשים).</p></div>`;
+  return `<div><h3>${esc(MK[k].l)}: תחזית לשבוע הבא</h3><p>בעוד 7 ימים: <b>${esc(fmtM(k,f.yh.y))}</b> (טווח 80%: <span dir="ltr">${esc(fmtM(k,f.yh.lo))}–${esc(fmtM(k,f.yh.hi))}</span>)</p>
+  <p class="small2">${f.sig?`מגמה מובהקת: ${f.slopeW>0?'+':''}${k==='sleep'?Math.round(f.slopeW)+' דק׳':r1(f.slopeW)} לשבוע`:'אין מגמה מובהקת, לכן התחזית היא הממוצע'} · ${f.n} ימים מ־${esc(dm(f.from))} · מודל: רגרסיה ליניארית. לא לוקח בחשבון משחקים מתוכננים או מחלה.</p>
+  <svg id="cP_${k}" height="170"></svg></div>`}).join('');
+ const lp=INT.lp;$('loadProj').textContent=lp&&lp.ratio!=null?`עומס אימון: ${lp.ac} דק׳ באזור דופק ב־7 הימים האחרונים לעומת ממוצע ${Math.round(lp.ch)} לשבוע בחודש. יחס ${lp.ratio.toFixed(2)}${lp.ratio>1.3?' (גבוה — סיכון לעומס יתר)':lp.ratio<.8?' (נמוך)':' (מאוזן: 0.8–1.3)'}. אם תחזור על אותו עומס בשבוע הבא, היחס יהיה ${lp.next.toFixed(2)}.`:'';
+}
+function drawPred(){
+ if(!INT)return;for(const k of PK){const el=$('cP_'+k);if(!el)continue;const f=forecast(INT.rowsE,k);if(!f.ok)continue;
+  const last=f.pts.at(-1);
+  line(el,[{pts:f.pts,c:'var(--ink)',w:1.8},{pts:[last,...f.fut.map(p=>({x:p.x,y:p.y}))],c:'var(--warn)',w:2.2,dash:1},{pts:f.fut.map(p=>({x:p.x,y:p.lo})),c:'var(--warn)',w:1,dash:1},{pts:f.fut.map(p=>({x:p.x,y:p.hi})),c:'var(--warn)',w:1,dash:1}],
+   {xl:[[f.pts[0].x,dm(f.from)],[0,'היום'],[7,'+7']],yf:k==='sleep'?v=>hm(v):null})}
+}
+/* weekly */
+function renderWeek(){
+ const ws=INT.live?(ls.get('gh_weeks')||{}):{[INT.WK.key]:INT.WK},keys=Object.keys(ws).sort().reverse(),sel=$('weekPick'),cur=sel.value&&ws[sel.value]?sel.value:keys[0];
+ sel.innerHTML=keys.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>שבוע ${esc(dm(k))}${k===INT.WK.key?' (נוכחי)':''}</option>`).join('');
+ const w=ws[cur]||INT.WK,li=a=>a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="small2">אין.</p>';
+ $('weekBody').innerHTML=`<table class="wk stack"><thead><tr><th>מדד</th><th>7 ימים אחרונים</th><th>ממוצע 3 שבועות קודמים</th><th>שינוי משמעותי?</th></tr></thead><tbody>${w.rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.cs)}</td><td>${esc(r.ps)}</td><td class="${r.flag==='up'?'up':r.flag==='down'?'dn':'eq'}">${r.flag==='up'?'שיפור':r.flag==='down'?'הרעה':r.flag==='change'?'שינוי':'בטווח הרגיל'}</td></tr>`).join('')}</tbody></table>
+ <p class="small2">"משמעותי" = שינוי גדול מהתנודה הרגילה בין שבוע לשבוע אצלך. ${esc(w.lp||'')}</p>
+ <div class="two" style="margin-top:14px"><div><h3>השתפר</h3>${li(w.imp)}<h3>הורע</h3>${li(w.det)}</div><div><h3>חריגות השבוע</h3>${li(w.an)}<h3>קשרים שבולטים</h3>${li(w.topC)}</div></div>
+ <h3 style="margin-top:14px">3 המלצות לשבוע הבא</h3>${w.recs.length?`<ol>${w.recs.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p class="small2">אין המלצה מיוחדת: הנתונים בטווח הרגיל. ממשיכים כך.</p>'}`;
+}
+/* experiments */
+const expAll=()=>ls.get('gh_exp')||[],expSave=a=>ls.set('gh_exp',a);
+function renderExp(){
+ const all=expAll(),t=TODAY(),dis=ls.get('gh_exp_dis')||{},h=[];
+ const stTag={active:'פעיל',paused:'מושהה',done:'הסתיים'};
+ for(const e of all){const L=EXP_LIB[e.key];if(!L)continue;const res=expResult(e,INT.rowsE),day=Math.round((dOf(e.end||t)-dOf(e.start))/864e5)+1;
+  const lines=res.map(r=>r.msg?`<li>${esc(MK[r.k].l)}: ${esc(r.msg)}</li>`:`<li>${esc(MK[r.k].l)}: ${esc(fmtM(r.k,r.m))} לעומת ${esc(fmtM(r.k,r.b.m))} בבסיס (${r.n}/${r.b.n} ימים) · ${r.good==null?'':r.good?'כיוון טוב · ':'כיוון לא טוב · '}p=${r.p.toFixed(2)} · ביטחון: ${esc(r.conf)}</li>`).join('');
+  const strong=res.filter(r=>r.p!=null&&r.p<.2&&r.good).length,weak=res.filter(r=>r.p!=null).length;
+  const concl=e.status==='done'||day>=L.days?(weak?(strong?`מסקנה: ${strong} מתוך ${res.length} מדדים השתפרו עם ביטחון בינוני ומעלה. ${strong>=2?'שווה להפוך להרגל.':'תוצאה חלקית — אפשר להאריך.'}`:'מסקנה: לא נמצא שיפור ברור לעומת הבסיס. ייתכן שההשפעה קטנה או שהתקופה קצרה.'):'מסקנה: אין מספיק נתונים.'):'';
+  h.push(`<div class="${e.status==='done'?'':'good'}"><span class="tag">${stTag[e.status]}</span><b>${esc(L.title)}</b>
+  <p><b style="display:inline;font-size:15px">השערה:</b> ${esc(L.hyp)}</p><p><b style="display:inline;font-size:15px">מטרה:</b> ${esc(L.obj)}</p>
+  <p class="meta">יום ${Math.min(day,999)} מתוך ${L.days} · התחיל ${esc(dm(e.start))} · בסיס: 28 הימים שלפני</p><ul style="margin:6px 0;padding-inline-start:18px">${lines}</ul>${concl?`<p>${esc(concl)}</p>`:''}
+  <div class="row2">${e.status==='active'?`<button class="ghost" data-ea="pause" data-id="${e.id}">השהה</button><button data-ea="done" data-id="${e.id}">סיים</button>`:e.status==='paused'?`<button data-ea="resume" data-id="${e.id}">המשך</button><button class="ghost" data-ea="done" data-id="${e.id}">סיים</button>`:`<button class="ghost" data-ea="del" data-id="${e.id}">מחק</button>`}</div></div>`)}
+ const busy=new Set(all.filter(e=>e.status!=='done').map(e=>e.key));
+ for(const [k,why] of suggestExp(INT.rowsE,INT.lp)){if(busy.has(k)||(dis[k]&&dis[k]>shift(t,-14)))continue;const L=EXP_LIB[k];
+  h.push(`<div><span class="tag">הצעה</span><b>${esc(L.title)}</b><p><b style="display:inline;font-size:15px">למה:</b> ${esc(why)}</p><p>${esc(L.hyp)}</p><p class="meta">משך ${L.days} יום · מדדים: ${L.metrics.map(m=>MK[m].l).join(', ')}</p>
+  <div class="row2"><button data-es="${k}" ${INT.live?'':'disabled'}>אשר והתחל</button><button class="ghost" data-ed="${k}">לא עכשיו</button></div></div>`)}
+ if(!h.length)h.push('<div><b>אין כרגע הצעה לניסוי</b><p>לא זוהתה בנתונים נקודה ברורה לשיפור. אפשר להתחיל ניסוי מהרשימה המלאה.</p></div>');
+ if(!INT.live)h.unshift('<div><b>ניסויים זמינים אחרי החיבור</b><p>במצב דוגמה אפשר לראות הצעות, אבל התחלת ניסוי דורשת נתונים אמיתיים.</p></div>');
+ $('expBody').innerHTML=h.join('');
+ $('expLib').innerHTML=Object.entries(EXP_LIB).map(([k,L])=>`<div><b>${esc(L.title)}</b><p>${esc(L.hyp)}</p><p class="meta">${L.days} יום · ${L.metrics.map(m=>MK[m].l).join(', ')}</p><div class="row2"><button class="ghost" data-es="${k}" ${INT.live&&!busy.has(k)?'':'disabled'}>התחל</button></div></div>`).join('');
+}
+function expStart(k){const t=TODAY(),L=EXP_LIB[k],pre=inR(INT.rowsE,shift(t,-28),shift(t,-1)),base={};
+ for(const m of L.metrics){const v=vals(pre,m);if(v.length)base[m]={m:avg(v),sd:sd(v),n:v.length}}
+ const a=expAll();a.push({id:rand(8),key:k,status:'active',start:t,pauses:[],base});expSave(a);renderExp()}
+function expAct(id,act){const a=expAll(),e=a.find(x=>x.id===id);if(!e)return;const t=TODAY();
+ if(act==='pause'){e.status='paused';e.pauses=e.pauses||[];e.pauses.push([t,null])}
+ if(act==='resume'){e.status='active';const p=(e.pauses||[]).at(-1);if(p)p[1]=shift(t,-1)}
+ if(act==='done'){e.status='done';e.end=t}
+ expSave(act==='del'?a.filter(x=>x.id!==id):a);renderIntel(INT.live)}
+/* log */
+const LOGF=['caf','cafT','alc','wType','wT','prot','kcalIn','energy','stress','recov','note'];
+function logFill(d){const f=$('logForm'),L=(ls.get('gh_log')||{})[d]||{};f.d.value=d;for(const k of LOGF)f[k].value=L[k]??''}
+function renderLog(){
+ const f=$('logForm');if(!f.d.value)logFill(TODAY());
+ const lg=ls.get('gh_log')||{},keys=Object.keys(lg).sort().reverse().slice(0,14),wt={game:'משחק',strength:'כוח',cardio:'אירובי',rest:'מנוחה'};
+ $('logList').innerHTML=keys.map(d=>{const L=lg[d];return `<tr><td>${esc(dm(d))}</td><td>${esc(L.caf??'–')}${L.cafT?' · '+esc(L.cafT):''}</td><td>${esc(L.alc??'–')}</td><td>${esc(wt[L.wType]||'–')}</td><td>${esc(L.energy??'–')}</td><td>${esc(L.stress??'–')}</td><td><button class="chip" data-le="${esc(d)}">ערוך</button> <button class="chip" data-ld="${esc(d)}">מחק</button></td></tr>`}).join('')||'<tr><td colspan="7" class="small2">עוד אין רשומות.</td></tr>';
+}
+/* ask */
+const QS=['למה ה־HRV שלי ירד בשבועיים האחרונים?','מה השתפר הכי הרבה החודש?','אילו הרגלים קשורים לימי ההתאוששות הטובים שלי?','האם אימון ערב פוגע לי בשינה?','איך דופק המנוחה השתנה ב־90 יום?','מה כדאי לי לשפר בחודש הקרוב?','מצא את הקשרים החזקים ביותר בנתונים שלי'];
+function renderAsk(){$('askChips').innerHTML=QS.map((q,i)=>`<button class="chip" data-q="${i}">${esc(q)}</button>`).join('');if(!$('askCtx').value)$('askCtx').value=ls.get('gh_ctx')||''}
+function ask(q){
+ const p=buildPrompt(q,INT.rowsE,INT.B,INT.C,INT.ANs,INT.BR),out=$('askOut');
+ const fail=()=>{out.hidden=false;out.value=p;out.select();$('askMsg').textContent='לא הצלחתי להעתיק אוטומטית. סמן והעתק את הטקסט, ואז הדבק ב־Claude.'};
+ try{const pr=navigator.clipboard?.writeText(p);if(!pr)fail();else pr.then(()=>{out.hidden=true;$('askMsg').textContent='הועתק. הדבק בשיחה החדשה ב־Claude ושלח.'},fail)}catch(e){fail()}
+ try{window.open('https://claude.ai/new','_blank','noopener')}catch(e){}
+ if(!INT.live)$('askMsg').textContent+=' (שים לב: אלה נתוני דוגמה.)';
+}
+/* backup */
+const BK=['gh_log','gh_exp','gh_exp_dis','gh_briefs','gh_weeks','gh_days','gh_ctx'];
+function bkOut(){const o={v:1,at:new Date().toISOString()};for(const k of BK)o[k]=ls.get(k);
+ const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`fitbit-dashboard-backup-${TODAY()}.json`;document.body.appendChild(a);a.click();a.remove();$('bkMsg').textContent='הגיבוי ירד.'}
+function bkIn(file){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);
+ const mergeObj=k=>{if(o[k])ls.set(k,{...(ls.get(k)||{}),...o[k]})};mergeObj('gh_log');mergeObj('gh_briefs');mergeObj('gh_weeks');mergeObj('gh_days');mergeObj('gh_exp_dis');
+ if(Array.isArray(o.gh_exp)){const cur=expAll(),ids=new Set(cur.map(e=>e.id));expSave(cur.concat(o.gh_exp.filter(e=>!ids.has(e.id))))}
+ if(o.gh_ctx&&!ls.get('gh_ctx'))ls.set('gh_ctx',o.gh_ctx);
+ $('bkMsg').textContent='הגיבוי יובא.';refresh()}catch(e){$('bkMsg').textContent='הקובץ לא תקין.'}};r.readAsText(file)}
+function drawIntel(){drawExplore();drawPred()}
+/* events */
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-k]');if(!b)return;
+ if(b.dataset.k){exK=b.dataset.k;renderExploreCtl();drawExplore()}
+ else if(b.dataset.n){exN=+b.dataset.n;renderExploreCtl();drawExplore()}
+ else if(b.dataset.es){expStart(b.dataset.es)}
+ else if(b.dataset.ed){const d=ls.get('gh_exp_dis')||{};d[b.dataset.ed]=TODAY();ls.set('gh_exp_dis',d);renderExp()}
+ else if(b.dataset.ea){expAct(b.dataset.id,b.dataset.ea)}
+ else if(b.dataset.le){logFill(b.dataset.le);$('logForm').scrollIntoView({behavior:'smooth'})}
+ else if(b.dataset.ld){const lg=ls.get('gh_log')||{};delete lg[b.dataset.ld];ls.set('gh_log',lg);renderIntel(INT.live)}
+ else if(b.dataset.q!=null){$('askQ').value=QS[+b.dataset.q]}
+ else if(b.id==='askGo'){const q=$('askQ').value.trim();if(!q){$('askMsg').textContent='כתוב שאלה קודם.';return}ask(q)}
+ else if(b.id==='briefAsk'){ask('תן לי פרשנות לתדריך של היום: מה הכי חשוב, ומה הפעולה הכי מועילה היום? התבסס על המספרים.')}
+ else if(b.id==='weekAsk'){ask('תן לי דוח שבועי: מגמות, מה השתפר ומה הורע לעומת השבועות הקודמים, ושלוש המלצות מבוססות נתונים.')}
+ else if(b.id==='bkOut'){bkOut()}});
+$('briefPick').addEventListener('change',renderBrief);$('weekPick').addEventListener('change',renderWeek);
+$('askCtx').addEventListener('input',e=>ls.set('gh_ctx',e.target.value.trim()));
+$('bkIn').addEventListener('change',e=>{if(e.target.files[0])bkIn(e.target.files[0])});
+$('logForm').d.addEventListener('change',e=>logFill(e.target.value));
+$('logForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=f.d.value;if(!d)return;const o={};
+ for(const k of LOGF){const v=f[k].value.trim();if(v!=='')o[k]=v}const lg=ls.get('gh_log')||{};if(Object.keys(o).length)lg[d]=o;else delete lg[d];ls.set('gh_log',lg);
+ $('logMsg').textContent='נשמר.';setTimeout(()=>$('logMsg').textContent='',2500);renderIntel(INT.live)});
 
 const msg=t=>{$('msg').textContent=t};
 let busy=false,lastFetch=0;
@@ -450,7 +1094,7 @@ $('logout').addEventListener('click',()=>{ls.del('gh_tok');ls.del('gh_was');msg(
 $('reload').addEventListener('click',()=>refresh());
 $('copy').addEventListener('click',()=>{navigator.clipboard?.writeText(REDIRECT).then(()=>$('copy').textContent='הועתק',()=>{})});
 const ro=new ResizeObserver(charts);ro.observe(document.body);
-setInterval(()=>{if(!document.hidden&&tok())refresh()},5*60e3);
+setInterval(()=>{if(!document.hidden&&tok())refresh()},10*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok()&&Date.now()-lastFetch>120e3)refresh()});
 init();
 }
