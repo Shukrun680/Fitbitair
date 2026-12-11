@@ -196,7 +196,8 @@ function sample(){
 
 /* ---------- auth (Google OAuth, browser token flow) ---------- */
 const SC=['activity_and_fitness','health_metrics_and_measurements','sleep'].map(s=>'https://www.googleapis.com/auth/googlehealth.'+s+'.readonly').join(' ');
-const cfg=()=>ls.get('gh_cfg')||{};
+const DEFAULT_CID='601161655847-resoarhp6kj3hreolfv62k2kji3rpnmd.apps.googleusercontent.com';
+const cfg=()=>{const c=ls.get('gh_cfg')||{};return{cid:c.cid||DEFAULT_CID}};
 const tok=()=>{const t=ls.get('gh_tok');return t&&t.exp>Date.now()+60e3?t:null};
 const rand=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>('0'+b.toString(16)).slice(-2)).join('').slice(0,n)};
 function connect(){const c={cid:$('cid').value.trim()};if(!c.cid){msg('צריך להדביק Client ID');return}ls.set('gh_cfg',c);
