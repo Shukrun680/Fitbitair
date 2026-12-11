@@ -84,7 +84,7 @@ pre,.scroll{overflow-x:auto}
 .small2{font-size:13px;color:var(--mute);margin:6px 0 0}
 </style>
 <nav class="nav"><div class="wrap">
- <a href="#brief">תדריך</a><a href="#base">בסיס אישי</a><a href="#anom">חריגות</a><a href="#explore">מגמות</a><a href="#corr">קשרים</a><a href="#pred">תחזיות</a><a href="#week">דוח שבועי</a><a href="#exp">ניסויים</a><a href="#log">יומן</a><a href="#ask">שאל את Claude</a>
+ <a href="#brief">תדריך</a><a href="#mean">מה זה אומר</a><a href="#base">בסיס אישי</a><a href="#anom">חריגות</a><a href="#explore">מגמות</a><a href="#corr">קשרים</a><a href="#pred">תחזיות</a><a href="#week">דוח שבועי</a><a href="#exp">ניסויים</a><a href="#log">יומן</a><a href="#ask">שאל את Claude</a>
 </div></nav>
 
 <section id="brief"><div class="wrap">
@@ -117,6 +117,12 @@ pre,.scroll{overflow-x:auto}
  <div class="ins" id="insights"></div>
 </div></section>
 
+<section id="mean"><div class="wrap">
+ <h2>מה המספרים שלך אומרים</h2>
+ <p class="small2" style="margin:-6px 0 12px">כל מדד בהסבר פשוט: מה הוא מודד, מה המצב שלך עכשיו לעומת הרגיל שלך, ומה לעשות. "רגיל" = הממוצע שלך ב־90 הימים האחרונים, לא ממוצע של אנשים אחרים.</p>
+ <div class="cards" id="meanBody"></div>
+</div></section>
+
 <section id="anom"><div class="wrap">
  <h2>זיהוי חריגות</h2>
  <p class="small2" style="margin:-6px 0 12px">התראה רק כשמדד חורג מהבסיס האישי שלך (90 יום) יומיים ברצף או יותר. מדידה בודדת מוצגת למעקב בלבד. זו לא אבחנה רפואית.</p>
@@ -124,9 +130,10 @@ pre,.scroll{overflow-x:auto}
 </div></section>
 
 <section id="base"><div class="wrap">
- <h2>הבסיס האישי שלך</h2>
- <p class="small2" style="margin:-6px 0 12px">"מצב" משווה את ממוצע 3 המדידות האחרונות לבסיס של ימים 8–90 אחורה. חריגה = יותר מסטיית תקן אחת.</p>
+ <details><summary style="font-size:clamp(20px,3.5vw,26px)">הנתונים המספריים (בסיס אישי)</summary>
+ <p class="small2" style="margin:6px 0 12px">"מצב" משווה את ממוצע 3 המדידות האחרונות לבסיס של ימים 8–90 אחורה. חריגה = יותר מסטיית תקן אחת.</p>
  <table class="wk stack"><thead><tr><th>מדד</th><th>אחרון</th><th>7 ימים</th><th>30 ימים</th><th>90 ימים</th><th>סטיית תקן</th><th>מצב</th></tr></thead><tbody id="baseBody"></tbody></table>
+ </details>
 </div></section>
 
 <section id="explore"><div class="wrap">
@@ -573,7 +580,7 @@ function charts(){if(!D)return;
    INTELLIGENCE LAYER  (all numbers computed here, in code)
    ========================================================= */
 const MET=[
- {k:'rhr',l:'דופק מנוחה',u:'bpm',dir:-1,f:v=>r1(v)},
+ {k:'rhr',l:'דופק מנוחה',u:'פעימות לדקה',dir:-1,f:v=>r1(v)},
  {k:'hrv',l:'HRV',u:'ms',dir:1,f:v=>Math.round(v)},
  {k:'sleep',l:'משך שינה',u:'ש׳',dir:1,f:v=>hm(v)},
  {k:'eff',l:'יעילות שינה',u:'%',dir:1,f:v=>Math.round(v)},
@@ -778,10 +785,10 @@ function briefing(rowsE,B,ANs,A,C,lp){
  if(rt.hrv!=null&&hb?.mb!=null)rl.push(`HRV ${rt.hrv} (בסיס ${Math.round(hb.mb)}±${Math.round(hb.sb)})`);
  if(rt.rhr!=null&&rb?.mb!=null)rl.push(`דופק מנוחה ${r1(rt.rhr)} (בסיס ${r1(rb.mb)})`);
  if(A.ready!=null)rl.push(`ציון מוכנות ${A.ready}/100`);
- sec.push(['כמה התאוששת',rl.length?rl.join(' · '):'אין עדיין מספיק נתונים להשוואה לבסיס.']);
+ const pr=plainRecovery(B);sec.push(['כמה התאוששת',(rl.length?rl.join(' · '):'אין עדיין מספיק נתונים להשוואה לבסיס.')+(pr?' — '+pr:'')]);
  // changes vs baseline
  const ch=B.filter(o=>o.z!=null&&Math.abs(o.z)>=1).sort((a,b)=>Math.abs(b.z)-Math.abs(a.z)).slice(0,3)
-  .map(o=>`${o.m.l}: ${fmtM(o.m.k,o.last[o.m.k])} לעומת ${fmtM(o.m.k,o.mb)} בבסיס (${o.z>0?'+':''}${o.z.toFixed(1)} סטיות תקן${o.pers>=2?`, ${o.pers} ימים ברצף`:''})`);
+  .map(o=>`${o.m.l} ${o.z>0?'גבוה':'נמוך'} מהרגיל (${fmtM(o.m.k,o.last[o.m.k])} לעומת ${fmtM(o.m.k,o.mb)}${o.pers>=2?`, ${o.pers} ימים ברצף`:''}): ${(o.z>0?EXPL[o.m.k]?.hi:EXPL[o.m.k]?.lo)||''}`);
  sec.push(['מה השתנה לעומת הרגיל',ch.length?ch.join(' · '):'כל המדדים בטווח הרגיל שלך (פחות מסטיית תקן אחת).']);
  // attention
  const at=ANs.list.filter(x=>!x.single).map(x=>`${x.l} חורג כבר ${x.days} ימים`);
@@ -793,7 +800,7 @@ function briefing(rowsE,B,ANs,A,C,lp){
  else if(lp?.ratio>1.3)act=`להוריד עומס: העומס השבוע גבוה ב־${Math.round((lp.ratio-1)*100)}% מהממוצע החודשי (${lp.ac} לעומת ${Math.round(lp.ch)} דק׳).`;
  else{const bp=A.plan.find(p=>p[0]==='שינה');const w7=vals(inR(rowsE,shift(t,-6),t),'sleep');if(bp&&w7.length&&avg(w7)<420)act=`${bp[1]}: ממוצע השינה השבוע ${hm(avg(w7))}, זו הנקודה עם הכי הרבה רווח.`}
  sec.push(['הפעולה הכי מועילה',act||'להמשיך כרגיל.']);
- const top=C.find(c=>c.q<.1);if(top){const tx=corrText(top);sec.push(['תגלית מהנתונים שלך',tx.sent+` (ρ=${top.r.toFixed(2)}, ${top.n} ימים)`])}
+ const top=C.find(c=>c.q<.1);if(top){const tx=corrText(top);sec.push(['תגלית מהנתונים שלך',tx.sent+` (נבדק על ${top.n} ימים, קשר ${strength(top.r)})`])}
  return{d:t,sec};
 }
 
@@ -886,6 +893,73 @@ function render(live){
  renderIntel(live);
 }
 
+/* ---------- plain-language meaning ---------- */
+const EXPL={
+ rhr:{what:'כמה פעמים הלב פועם בדקה כשאתה במנוחה מלאה (בעיקר בשינה). זה מד כללי של עייפות וכושר: נמוך יותר = טוב יותר.',
+  hi:'הלב עובד קשה יותר גם במנוחה. בדרך כלל זה עייפות מצטברת, שינה קצרה, אלכוהול, התייבשות, או שהגוף נלחם במשהו.',
+  lo:'סימן טוב: הגוף רגוע ומתאושש. ירידה לאורך חודשים אומרת שהכושר האירובי משתפר.',
+  doHi:'יום קל, לשתות יותר מים וללכת לישון מוקדם. אם זה נמשך 3 ימים ומעלה — להוריד עומס עד שזה חוזר.',ok:'הגוף מתאושש כרגיל.'},
+ hrv:{what:'השונות הקטנה בזמן בין פעימה לפעימה. נשמע הפוך, אבל יותר שונות = גוף רגוע ומוכן. נמדד בזמן שינה, ומשווים רק לעצמך (זה שונה מאוד בין אנשים).',
+  hi:'מערכת העצבים במצב "מנוחה והתאוששות". הגוף מוכן לאימון קשה או למשחק תובעני.',
+  lo:'הגוף במצב "לחץ": עוד מתאושש ממשחק או אימון, ישן מעט, שתה אלכוהול או בסטרס. יום אחד נמוך זה נורמלי; כמה ימים ברצף = עייפות מצטברת.',
+  doLo:'להוריד עצימות היום (אימון קל או מנוחה) ולהוסיף שינה. לא לנסות שיאים.',ok:'מערכת ההתאוששות במצב הרגיל שלך.'},
+ sleep:{what:'כמה זמן ישנת בפועל, בלי הזמן שהיית ער במיטה. למי שמתאמן, 7–9 שעות זה היעד.',
+  hi:'יותר שינה מהרגיל. בדרך כלל זה הגוף שמשלים התאוששות אחרי עומס, וזה טוב.',
+  lo:'פחות זמן להתאוששות. זה משפיע ישר על HRV, על דופק המנוחה ועל האנרגיה מחר.',
+  doLo:'להקדים את ההליכה לישון. עדיף להירדם 30 דק׳ מוקדם יותר מאשר לקום מאוחר.',ok:'כמות השינה כרגיל אצלך.'},
+ eff:{what:'איזה אחוז מהזמן במיטה באמת ישנת. מעל 85% זה טוב.',
+  hi:'נרדמת מהר וכמעט לא התעוררת.',
+  lo:'הרבה התעוררויות או זמן ארוך עד שנרדמת. הסיבות הנפוצות: קפאין מאוחר, אלכוהול, אימון מאוחר, חדר חם או רועש.',
+  doLo:'קפאין אחרון עד 14:00, חדר קריר וחשוך, בלי מסך בחצי השעה לפני השינה.',ok:'איכות השינה כרגיל.'},
+ deep:{what:'השלב בשינה שבו הגוף משקם שרירים ומשחרר הורמון גדילה. חשוב במיוחד למי שמתאמן.',
+  hi:'יותר שיקום פיזי מהרגיל.',lo:'פחות שיקום פיזי. אלכוהול ואימון מאוחר מקטינים שינה עמוקה.',
+  doLo:'להימנע מאלכוהול ולשמור על שעת שינה קבועה.',ok:'כמות שינה עמוקה כרגיל.'},
+ resp:{what:'כמה נשימות בדקה בזמן שינה. אצל אדם בריא זה מספר יציב מאוד, ולכן גם שינוי קטן בולט.',
+  hi:'עלייה קטנה ומתמשכת (אפילו נשימה אחת) יכולה להיות סימן מוקדם לעומס, לאלכוהול או למחלה שמתחילה.',
+  lo:'ירידה קטנה בדרך כלל לא אומרת כלום. נמוך זה לרוב בסדר.',
+  doHi:'אם זה עולה יחד עם דופק המנוחה והטמפרטורה — לנוח. אם יש גם תסמינים, לפנות לרופא.',ok:'יציב, כמו שצריך.'},
+ spo2:{what:'אחוז החמצן בדם בזמן שינה. תקין: 95–100%.',
+  hi:'תקין.',lo:'ירידה קלה נובעת לרוב מתנוחת השינה או מהשעון שזז על היד. ירידה מתמשכת מתחת ל־93% שווה בדיקה אצל רופא.',
+  doLo:'להדק את השעון לפני השינה ולבדוק שוב בלילות הבאים.',ok:'תקין.'},
+ temp:{what:'כמה טמפרטורת העור בלילה שונה מהממוצע שלך. זה לא חום גוף, אלא שינוי יחסי.',
+  hi:'עלייה של חצי מעלה ומעלה כמה לילות ברצף יכולה להיות סימן מוקדם למחלה, או פשוט חדר חם, שמיכה כבדה או אלכוהול.',
+  lo:'בדרך כלל חדר קר יותר מהרגיל. לא מדאיג.',
+  doHi:'לשים לב לחדר ולשמיכה. אם זה ממשיך יחד עם דופק מנוחה גבוה — לנוח.',ok:'כרגיל.'},
+ steps:{what:'כמה הלכת ביום. מודד פעילות יומיומית כללית, לא אימון.',
+  hi:'יום פעיל, בדרך כלל יום משחק.',lo:'יום ישיבתי. תנועה קלה עוזרת להתאוששות ולשינה גם בימי מנוחה.',
+  doLo:'הליכה של 15–20 דק׳ אחרי ארוחה.',ok:'כרגיל.'},
+ azm:{what:'דקות שבהן הדופק היה גבוה מספיק כדי להיחשב אימון. זה מודד כמה עומס הגוף קיבל.',
+  hi:'עומס גבוה. אחריו הגוף צריך יום-יומיים להתאושש.',lo:'תקופה קלה. טוב להתאוששות, אבל אם זה נמשך שבועות הכושר יורד.',
+  doHi:'לשבץ יום קל אחרי ימים עמוסים, במיוחד בין משחקים.',ok:'עומס רגיל.'},
+ vo2:{what:'כמה חמצן הגוף מסוגל לנצל במאמץ. זה המדד הכי טוב לכושר אירובי, והוא משתנה לאט.',
+  hi:'הכושר האירובי משתפר.',lo:'ירידה לאורך שבועות = פחות אימון אירובי או תקופת עומס.',
+  doLo:'להוסיף אימון אירובי אחד בשבוע (ריצה או אופניים).',ok:'יציב.'}};
+function meaning(o){
+ const k=o.m.k,E=EXPL[k];if(!E)return null;
+ if(o.z==null)return{tone:'',state:'עוד לומד',now:'עוד אין מספיק ימים כדי לדעת מה "הרגיל" שלך. צריך בערך שבועיים של מדידות.',act:''};
+ const up=o.z>0,big=Math.abs(o.z)>=1,pers=o.pers>=2;
+ if(!big)return{tone:'good',state:'בסדר',now:`בטווח הרגיל שלך. ${E.ok}`,act:''};
+ const bad=o.m.dir===0?(up&&(k==='resp'||k==='temp')):Math.sign(o.z)!==o.m.dir;
+ const how=`${fmtM(k,o.last[k])} לעומת ${fmtM(k,o.mb)} אצלך בדרך כלל${pers?`, כבר ${o.pers} ימים ברצף`:' (מדידה אחרונה)'}.`;
+ const txt=up?E.hi:E.lo,act=bad?(up?E.doHi:E.doLo)||'':'';
+ return{tone:bad?(pers?'warn':''):'good',state:bad?(pers?'שים לב':'למעקב'):'טוב מהרגיל',now:`${up?'גבוה':'נמוך'} מהרגיל: ${how} ${txt}`,act:bad&&!pers?(act?act+' ':'')+'מדידה אחת לא קובעת — נראה מחר.':act};
+}
+function renderMeaning(){
+ const order=['hrv','rhr','sleep','eff','resp','temp','deep','spo2','azm','steps','vo2'];
+ const B=[...INT.B].filter(o=>o.last).sort((a,b)=>order.indexOf(a.m.k)-order.indexOf(b.m.k));
+ $('meanBody').innerHTML=B.map(o=>{const M=meaning(o);if(!M)return'';const k=o.m.k;
+  return `<div class="${M.tone}"><span class="tag">${esc(M.state)}</span><b>${esc(o.m.l)}: ${esc(fmtM(k,o.last[k]))}${o.m.u&&k!=='sleep'&&k!=='steps'?' '+esc(o.m.u):''}</b>
+  <p class="meta">מה זה: ${esc(EXPL[k].what)}</p><p><b style="display:inline;font-size:15px">אצלך עכשיו:</b> ${esc(M.now)}</p>${M.act?`<p><b style="display:inline;font-size:15px">מה לעשות:</b> ${esc(M.act)}</p>`:''}</div>`}).join('');
+}
+function plainRecovery(B){
+ const h=B.find(o=>o.m.k==='hrv'),r=B.find(o=>o.m.k==='rhr');if(h?.z==null&&r?.z==null)return'';
+ const hl=h?.z!=null&&h.z<=-1,rh=r?.z!=null&&r.z>=1,hg=h?.z!=null&&h.z>=1,rl=r?.z!=null&&r.z<=-1;
+ if(hl&&rh)return'בשפה פשוטה: גם ה־HRV נמוך וגם הדופק במנוחה גבוה — הגוף עדיין עמוס ולא התאושש. היום עדיף קל.';
+ if(hl||rh)return'בשפה פשוטה: אחד ממדדי ההתאוששות לא בשיא. אפשר להתאמן, אבל בלי להגזים.';
+ if(hg||rl)return'בשפה פשוטה: הגוף התאושש טוב מהרגיל — יום טוב למאמץ.';
+ return'בשפה פשוטה: ההתאוששות במצב הרגיל שלך.';
+}
+
 /* ---------- intelligence UI ---------- */
 let INT=null,exK='hrv',exN=90;
 const wkKey=d=>shift(d,-dOf(d).getDay());
@@ -903,7 +977,7 @@ function runIntel(live){
 }
 function renderIntel(live){
  runIntel(live);
- renderBrief();renderBase();renderAnom();renderExploreCtl();renderCorr();renderPred();renderWeek();renderExp();renderLog();renderAsk();
+ renderBrief();renderMeaning();renderBase();renderAnom();renderExploreCtl();renderCorr();renderPred();renderWeek();renderExp();renderLog();renderAsk();
  drawIntel();
 }
 /* brief */
@@ -922,8 +996,8 @@ function renderAnom(){
  const L=INT.ANs.list,h=[];
  if(INT.ANs.combo)h.push(`<div class="warn"><b>כמה מדדים חורגים יחד</b><p>שלושה מדדים או יותר (מתוך דופק מנוחה, HRV, קצב נשימה וטמפרטורה) חורגים מהבסיס בו־זמנית. זה דפוס ששווה לעקוב אחריו. אם יש גם תסמינים, כדאי לפנות לגורם רפואי. זו לא אבחנה.</p></div>`);
  for(const a of L)h.push(`<div class="${a.single?'':'warn'}"><b>${esc(a.l)}: ${esc(fmtM(a.k,a.cur))} לעומת ${esc(fmtM(a.k,a.med))} בבסיס</b>
-  <p>${a.single?'מדידה בודדת חריגה':`חורג ${a.days} ימים ברצף, מאז ${esc(dm(a.since))}`} · ${Math.abs(a.z).toFixed(1)} סטיות (חציון ו־MAD של 90 יום)</p>
-  <p class="meta">הסברים אפשריים: ${esc(a.ex)}.</p><p><b style="display:inline;font-size:15px">מעקב:</b> ${esc(a.watch)}</p></div>`);
+  <p>${a.single?'מדידה בודדת חריגה':`חורג ${a.days} ימים ברצף, מאז ${esc(dm(a.since))}`} · חריגה ${Math.abs(a.z)>=3?'גדולה':'בינונית'} ביחס לתנודות הרגילות שלך</p>
+  <p class="meta">מה זה: ${esc(EXPL[a.k]?.what||'')}</p><p class="meta">הסברים אפשריים: ${esc(a.ex)}.</p><p><b style="display:inline;font-size:15px">מעקב:</b> ${esc(a.watch)}</p></div>`);
  if(!L.length)h.push(`<div class="good"><b>אין חריגות</b><p>נבדקו: ${AN.map(a=>MK[a.k].l).join(', ')} — הכול בטווח הרגיל שלך.</p></div>`);
  $('anomBody').innerHTML=h.join('');
 }
