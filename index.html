@@ -211,22 +211,26 @@ async function api(path,body){const t=tok();if(!t)throw Object.assign(new Error(
  if(r.status===429)throw Object.assign(new Error('rate'),{rate:1});
  if((e.details||[]).some(d=>d.reason==='ACCOUNT_NOT_LINKED'))throw Object.assign(new Error('notlinked'),{notlinked:1});
  throw new Error((e.status||r.status)+': '+(e.message||''));}
-async function list(type,filter,size,pages=3){let out=[],tk='';for(let i=0;i<pages;i++){const j=await api(type+'/dataPoints?'+new URLSearchParams({filter,pageSize:size,...(tk?{pageToken:tk}:{})}));out=out.concat(j.dataPoints||[]);tk=j.nextPageToken;if(!tk)break}return out}
+async function list(type,filter,size,fam,pages=4){
+ const go=async(ep,withFam)=>{let out=[],tk='';for(let i=0;i<pages;i++){const q={filter,pageSize:size,...(withFam?{dataSourceFamily:'users/me/dataSourceFamilies/'+fam}:{}),...(tk?{pageToken:tk}:{})};
+  const j=await api(type+'/'+ep+'?'+new URLSearchParams(q));out=out.concat(j.dataPoints||[]);tk=j.nextPageToken;if(!tk)break}return out};
+ try{return await go('dataPoints:reconcile',1)}catch(e){if(e.auth||e.rate||e.notlinked)throw e;return go('dataPoints',0)}}
 const cd=o=>o?`${o.year}-${pad(o.month)}-${pad(o.day)}`:null;
-const civ=s=>{const [y,m,d]=s.split('-').map(Number);return{date:{year:y,month:m,day:d}}};
-const roll=(type,from,to)=>api(type+'/dataPoints:dailyRollUp',{range:{start:civ(from),end:civ(to)},windowSizeDays:1,pageSize:90}).then(j=>j.rollupDataPoints||[]);
+const civ=(s,end)=>{const [y,m,d]=s.split('-').map(Number);return{date:{year:y,month:m,day:d},time:end?{hours:23,minutes:59,seconds:59,nanos:0}:{hours:0,minutes:0,seconds:0,nanos:0}}};
+const roll=(type,from,last)=>api(type+'/dataPoints:dailyRollUp',{range:{start:civ(from),end:civ(last,1)},windowSizeDays:1}).then(j=>j.rollupDataPoints||[]);
 
 /* ---------- fetch live ---------- */
 async function fetchAll(){
  const t=ymd(new Date()),tm=shift(t,1),d30=ymd(addDays(-29)),d31=shift(d30,-1);
+ const d14=ymd(addDays(-13));
  const jobs=[
-  list('daily-resting-heart-rate',`dailyRestingHeartRate.date >= "${d30}"`,100,1),
-  list('daily-heart-rate-variability',`dailyHeartRateVariability.date >= "${d30}"`,100,1),
-  list('sleep',`sleep.interval.civil_end_time >= "${d31}"`,25,3),
-  roll('steps',d30,tm),
-  roll('active-zone-minutes',d30,tm),
-  roll('total-calories',t,tm),
-  list('heart-rate',`heartRate.sample_time.civil_time >= "${t}"`,10000,3)];
+  list('daily-resting-heart-rate',`daily_resting_heart_rate.date >= "${d30}" AND daily_resting_heart_rate.date < "${tm}"`,100,'all-sources',1),
+  list('daily-heart-rate-variability',`daily_heart_rate_variability.date >= "${d30}" AND daily_heart_rate_variability.date < "${tm}"`,100,'all-sources',1),
+  list('sleep',`sleep.interval.civil_end_time >= "${d31}" AND sleep.interval.civil_end_time < "${tm}"`,25,'google-wearables',3),
+  roll('steps',d30,t),
+  Promise.all([roll('active-zone-minutes',d30,shift(d14,-1)),roll('active-zone-minutes',d14,t)]).then(a=>a.flat()),
+  roll('total-calories',t,t),
+  list('heart-rate',`heart_rate.sample_time.civil_time >= "${t}" AND heart_rate.sample_time.civil_time < "${tm}"`,10000,'google-wearables',3)];
  const R=await Promise.allSettled(jobs);
  const bad=R.find(x=>x.status==='rejected'&&(x.reason.auth||x.reason.rate||x.reason.notlinked));if(bad)throw bad.reason;
  if(R.every(x=>x.status==='rejected'))throw R[0].reason;
@@ -240,7 +244,7 @@ async function fetchAll(){
   if(s.metadata?.mainSleep||(!s.metadata?.nap&&o.start==null)){const tm2=s.interval.civilStartTime?.time||{};const h=tm2.hours||0;o.start=h*60+(tm2.minutes||0)+(h<12?1440:0)}}
  D.allSleep=byD(Object.values(sl).filter(x=>x.min>0));D.sleep=D.allSleep.slice(-14);
  D.steps=byD(v(3).filter(x=>x.steps).map(x=>({d:cd(x.civilStartTime.date),v:+x.steps.countSum})));
- const az=new Map(v(4).filter(x=>x.activeZoneMinutes).map(x=>{const a=x.activeZoneMinutes;return[cd(x.civilStartTime.date),(+a.sumInFatBurnHeartZone||0)+2*((+a.sumInCardioHeartZone||0)+(+a.sumInPeakHeartZone||0))]}));
+ const az=new Map(v(4).filter(x=>x.activeZoneMinutes).map(x=>{const a=x.activeZoneMinutes;return[cd(x.civilStartTime.date),(+a.sumInFatBurnHeartZone||0)+(+a.sumInCardioHeartZone||0)+(+a.sumInPeakHeartZone||0)]}));
  const days=[];for(let i=-29;i<=0;i++)days.push(ymd(addDays(i)));D.azm=days.map(d=>({d,v:az.get(d)||0}));
  const cal=v(5).find(x=>x.totalCalories);
  const pts=v(6).map(p=>p.heartRate).filter(Boolean).map(h=>{const c=h.sampleTime?.civilTime?.time||{};return{m:(c.hours||0)*60+(c.minutes||0)+(c.seconds||0)/60,v:+h.beatsPerMinute}}).sort((a,b)=>a.m-b.m);
