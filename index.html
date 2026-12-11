@@ -135,19 +135,17 @@ details ol{padding-inline-start:20px}details li{margin-bottom:10px}.row{display:
 </style>
 <section><div class="wrap">
  <details id="setup">
-  <summary>חיבור ל־Fitbit</summary>
-  <p id="fileWarn" hidden style="color:var(--warn);font-weight:700">הדף פתוח כקובץ מקומי. כדי להתחבר צריך להעלות אותו לאתר (למשל GitHub Pages) ולפתוח אותו משם.</p>
+  <summary>חיבור ל־Google Health (Fitbit)</summary>
+  <p id="fileWarn" hidden style="color:var(--warn);font-weight:700">הדף פתוח כקובץ מקומי. כדי להתחבר צריך לפתוח אותו מהכתובת שלו באינטרנט.</p>
   <ol>
-   <li>היכנס ל־<a href="https://dev.fitbit.com/apps/new">dev.fitbit.com/apps/new</a> ורשום אפליקציה חדשה. בחר OAuth 2.0 Application Type: <b>Personal</b> ו־Default Access: <b>Read Only</b>.</li>
-   <li>בשדה <b>Redirect URL</b> (ובשאר שדות הכתובת) הדבק את הכתובת הזו:<div class="row"><code id="redir"></code><button class="ghost" id="copy">העתק</button></div></li>
-   <li>העתק לכאן את ה־OAuth 2.0 Client ID, ואת ה־Client Secret אם יש:
-    <div class="row"><input id="cid" placeholder="Client ID" autocomplete="off"></div>
-    <div class="row"><input id="sec" placeholder="Client Secret (לא חובה)" autocomplete="off"></div>
-   </li>
+   <li>באייפון: התקן את אפליקציית <b>Google Health</b>, התחבר עם חשבון Google והעבר אליו את חשבון ה־Fitbit (האפליקציה מנחה).</li>
+   <li>ב־<a href="https://console.cloud.google.com">Google Cloud Console</a>: הפעל את Google Health API, הגדר מסך הסכמה (External, מצב Testing) והוסף את עצמך כ־Test user.</li>
+   <li>צור OAuth Client מסוג <b>Web application</b>. ב־Authorized JavaScript origins וב־Authorized redirect URIs הדבק:<div class="row"><code id="redir"></code><button class="ghost" id="copy">העתק</button></div></li>
+   <li>הדבק כאן את ה־Client ID:<div class="row"><input id="cid" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></div></li>
   </ol>
-  <div class="row"><button id="connect">התחבר ל־Fitbit</button><button class="ghost" id="alt">התחברות חלופית</button><button class="ghost" id="logout">התנתק</button></div>
+  <div class="row"><button id="connect">התחבר עם Google</button><button class="ghost" id="logout">התנתק</button></div>
   <p id="msg"></p>
-  <p class="small">הפרטים והחיבור נשמרים רק בדפדפן שלך. הנתונים מתעדכנים כל 5 דקות כשהדף פתוח. השעון מסתנכרן דרך אפליקציית Fitbit באייפון, ולכן יש עיכוב של כמה דקות.</p>
+  <p class="small">ה־Client ID והחיבור נשמרים רק בדפדפן שלך. הנתונים מתעדכנים כל 5 דקות כשהדף פתוח. החיבור מתחדש כל שעה (מגבלה של Google); אם תתבקש, אשר שוב.</p>
  </details>
 </div></section>
 
@@ -196,60 +194,63 @@ function sample(){
  return D;
 }
 
-/* ---------- auth ---------- */
-const cfg=()=>ls.get('fb_cfg')||{};
-const tok=()=>ls.get('fb_tok');
+/* ---------- auth (Google OAuth, browser token flow) ---------- */
+const SC=['activity_and_fitness','health_metrics_and_measurements','sleep'].map(s=>'https://www.googleapis.com/auth/googlehealth.'+s+'.readonly').join(' ');
+const cfg=()=>ls.get('gh_cfg')||{};
+const tok=()=>{const t=ls.get('gh_tok');return t&&t.exp>Date.now()+60e3?t:null};
 const rand=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>('0'+b.toString(16)).slice(-2)).join('').slice(0,n)};
-const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-function saveCfg(){const c={cid:$('cid').value.trim(),secret:$('sec').value.trim()};ls.set('fb_cfg',c);return c}
-function authUrl(type,extra){const c=cfg(),st=rand(16);ls.set('fb_state',st);
- return 'https://www.fitbit.com/oauth2/authorize?'+new URLSearchParams({response_type:type,client_id:c.cid,scope:SCOPES,redirect_uri:REDIRECT,state:st,...extra})}
-async function connect(){const c=saveCfg();if(!c.cid){msg('צריך להדביק Client ID');return}
- const v=rand(64);ls.set('fb_pkce',v);const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
- location.href=authUrl('code',{code_challenge:ch,code_challenge_method:'S256'})}
-function connectAlt(){const c=saveCfg();if(!c.cid){msg('צריך להדביק Client ID');return}location.href=authUrl('token',{expires_in:'31536000'})}
-async function tokenReq(p){const c=cfg(),h={'Content-Type':'application/x-www-form-urlencoded'};
- if(c.secret)h.Authorization='Basic '+btoa(c.cid+':'+c.secret);
- const r=await fetch('https://api.fitbit.com/oauth2/token',{method:'POST',headers:h,body:new URLSearchParams({client_id:c.cid,...p})});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.errors?.[0]?.message||('HTTP '+r.status));
- ls.set('fb_tok',{access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000,mode:'code'})}
-async function access(){const t=tok();if(!t)return null;
- if(t.exp-Date.now()<60e3){if(!t.refresh)return null;try{await tokenReq({grant_type:'refresh_token',refresh_token:t.refresh})}catch(e){return null}}
- return tok().access}
-async function api(path,retry){const a=await access();if(!a)throw Object.assign(new Error('auth'),{auth:1});
- const r=await fetch('https://api.fitbit.com'+path,{headers:{Authorization:'Bearer '+a}});
- if(r.status===401&&!retry){const t=tok();if(t?.refresh){t.exp=0;ls.set('fb_tok',t);return api(path,1)}throw Object.assign(new Error('auth'),{auth:1})}
+function connect(){const c={cid:$('cid').value.trim()};if(!c.cid){msg('צריך להדביק Client ID');return}ls.set('gh_cfg',c);
+ const st=rand(16);ls.set('gh_state',st);ls.set('gh_was',1);
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:c.cid,redirect_uri:REDIRECT,response_type:'token',scope:SC,include_granted_scopes:'true',state:st})}
+const H='https://health.googleapis.com/v4/users/me/dataTypes/';
+async function api(path,body){const t=tok();if(!t)throw Object.assign(new Error('auth'),{auth:1});
+ const r=await fetch(H+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+t.access,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ if(r.ok)return r.json();
+ const j=await r.json().catch(()=>({}));const e=j.error||{};
+ if(r.status===401)throw Object.assign(new Error('auth'),{auth:1});
  if(r.status===429)throw Object.assign(new Error('rate'),{rate:1});
- if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+ if((e.details||[]).some(d=>d.reason==='ACCOUNT_NOT_LINKED'))throw Object.assign(new Error('notlinked'),{notlinked:1});
+ throw new Error((e.status||r.status)+': '+(e.message||''));}
+async function list(type,filter,size,pages=3){let out=[],tk='';for(let i=0;i<pages;i++){const j=await api(type+'/dataPoints?'+new URLSearchParams({filter,pageSize:size,...(tk?{pageToken:tk}:{})}));out=out.concat(j.dataPoints||[]);tk=j.nextPageToken;if(!tk)break}return out}
+const cd=o=>o?`${o.year}-${pad(o.month)}-${pad(o.day)}`:null;
+const civ=s=>{const [y,m,d]=s.split('-').map(Number);return{date:{year:y,month:m,day:d}}};
+const roll=(type,from,to)=>api(type+'/dataPoints:dailyRollUp',{range:{start:civ(from),end:civ(to)},windowSizeDays:1,pageSize:90}).then(j=>j.rollupDataPoints||[]);
 
 /* ---------- fetch live ---------- */
 async function fetchAll(){
- const t=ymd(new Date()),d30=ymd(addDays(-29)),d14=ymd(addDays(-13));
- const P=['/1/user/-/activities/heart/date/'+d30+'/'+t+'.json','/1/user/-/hrv/date/'+d30+'/'+t+'.json',
-  '/1.2/user/-/sleep/date/'+d30+'/'+t+'.json','/1/user/-/activities/steps/date/'+d30+'/'+t+'.json',
-  '/1/user/-/activities/active-zone-minutes/date/'+d30+'/'+t+'.json','/1/user/-/activities/heart/date/today/1d/1min.json',
-  '/1/user/-/activities/date/'+t+'.json','/1/user/-/devices.json'];
- const R=await Promise.allSettled(P.map(p=>api(p)));
- const bad=R.find(x=>x.status==='rejected'&&(x.reason.auth||x.reason.rate));if(bad)throw bad.reason;
+ const t=ymd(new Date()),tm=shift(t,1),d30=ymd(addDays(-29)),d31=shift(d30,-1);
+ const jobs=[
+  list('daily-resting-heart-rate',`dailyRestingHeartRate.date >= "${d30}"`,100,1),
+  list('daily-heart-rate-variability',`dailyHeartRateVariability.date >= "${d30}"`,100,1),
+  list('sleep',`sleep.interval.civil_end_time >= "${d31}"`,25,3),
+  roll('steps',d30,tm),
+  roll('active-zone-minutes',d30,tm),
+  roll('total-calories',t,tm),
+  list('heart-rate',`heartRate.sample_time.civil_time >= "${t}"`,10000,3)];
+ const R=await Promise.allSettled(jobs);
+ const bad=R.find(x=>x.status==='rejected'&&(x.reason.auth||x.reason.rate||x.reason.notlinked));if(bad)throw bad.reason;
  if(R.every(x=>x.status==='rejected'))throw R[0].reason;
- const v=i=>R[i].status==='fulfilled'?R[i].value:{};
+ const v=i=>R[i].status==='fulfilled'?R[i].value:[];
+ const byD=a=>a.sort((x,y)=>x.d<y.d?-1:1);
  const D={};
- D.rhr=(v(0)['activities-heart']||[]).filter(x=>x.value?.restingHeartRate).map(x=>({d:x.dateTime,v:x.value.restingHeartRate}));
- D.hrv=(v(1).hrv||[]).filter(x=>x.value?.dailyRmssd).map(x=>({d:x.dateTime,v:Math.round(x.value.dailyRmssd)}));
- const sl={};for(const s of v(2).sleep||[]){const o=sl[s.dateOfSleep]||(sl[s.dateOfSleep]={d:s.dateOfSleep,min:0});o.min+=s.minutesAsleep;
-  if(s.isMainSleep){const st=new Date(s.startTime);o.start=st.getHours()*60+st.getMinutes()+(st.getHours()<12?1440:0)}}
- D.sleep=Object.values(sl).sort((a,b)=>a.d<b.d?-1:1).slice(-14);
- D.allSleep=Object.values(sl).sort((a,b)=>a.d<b.d?-1:1);
- D.steps=(v(3)['activities-steps']||[]).map(x=>({d:x.dateTime,v:+x.value}));
- D.azm=(v(4)['activities-active-zone-minutes']||[]).map(x=>({d:x.dateTime,v:x.value?.activeZoneMinutes||0}));
- const az=new Map(D.azm.map(x=>[x.d,x.v]));D.azm=D.steps.map(x=>({d:x.d,v:az.get(x.d)||0}));
- D.intra=(v(5)['activities-heart-intraday']?.dataset||[]).map(x=>{const[h,m]=x.time.split(':');return{m:+h*60+ +m,v:x.value}});
- const li=D.intra.at(-1);if(li){const d=new Date();d.setHours(Math.floor(li.m/60),li.m%60,0,0);D.now={v:li.v,t:d}}
- const su=v(6).summary||{};D.today={steps:su.steps,cal:su.caloriesOut,azm:az.get(t)||0};
- const dv=(Array.isArray(v(7))?v(7):[]).sort((a,b)=>a.lastSyncTime<b.lastSyncTime?1:-1)[0];
- if(dv)D.device={name:dv.deviceVersion,sync:new Date(dv.lastSyncTime),battery:dv.batteryLevel!=null?dv.batteryLevel+'%':dv.battery};
+ D.rhr=byD(v(0).map(p=>p.dailyRestingHeartRate).filter(Boolean).map(x=>({d:cd(x.date),v:+x.beatsPerMinute})).filter(x=>x.v));
+ D.hrv=byD(v(1).map(p=>p.dailyHeartRateVariability).filter(Boolean).map(x=>({d:cd(x.date),v:Math.round(x.averageHeartRateVariabilityMilliseconds)})).filter(x=>x.v));
+ const sl={};for(const p of v(2)){const s=p.sleep;if(!s)continue;const d=cd(s.interval?.civilEndTime?.date);if(!d)continue;
+  const o=sl[d]||(sl[d]={d,min:0});o.min+=+(s.summary?.minutesAsleep||0);
+  if(s.metadata?.mainSleep||(!s.metadata?.nap&&o.start==null)){const tm2=s.interval.civilStartTime?.time||{};const h=tm2.hours||0;o.start=h*60+(tm2.minutes||0)+(h<12?1440:0)}}
+ D.allSleep=byD(Object.values(sl).filter(x=>x.min>0));D.sleep=D.allSleep.slice(-14);
+ D.steps=byD(v(3).filter(x=>x.steps).map(x=>({d:cd(x.civilStartTime.date),v:+x.steps.countSum})));
+ const az=new Map(v(4).filter(x=>x.activeZoneMinutes).map(x=>{const a=x.activeZoneMinutes;return[cd(x.civilStartTime.date),(+a.sumInFatBurnHeartZone||0)+2*((+a.sumInCardioHeartZone||0)+(+a.sumInPeakHeartZone||0))]}));
+ const days=[];for(let i=-29;i<=0;i++)days.push(ymd(addDays(i)));D.azm=days.map(d=>({d,v:az.get(d)||0}));
+ const cal=v(5).find(x=>x.totalCalories);
+ const pts=v(6).map(p=>p.heartRate).filter(Boolean).map(h=>{const c=h.sampleTime?.civilTime?.time||{};return{m:(c.hours||0)*60+(c.minutes||0)+(c.seconds||0)/60,v:+h.beatsPerMinute}}).sort((a,b)=>a.m-b.m);
+ const bk={};for(const p of pts){const k=Math.floor(p.m/5)*5;(bk[k]||(bk[k]=[])).push(p.v)}
+ D.intra=Object.keys(bk).map(Number).sort((a,b)=>a-b).map(k=>({m:k,v:Math.round(avg(bk[k]))}));
+ const lp=pts.at(-1);if(lp){const d=new Date();d.setHours(0,0,0,0);d.setMinutes(Math.floor(lp.m));D.now={v:lp.v,t:d};D.device={sync:d}}
+ D.today={steps:D.steps.find(x=>x.d===t)?.v,cal:cal?Math.round(cal.totalCalories.kcalSum):null,azm:az.get(t)||0};
  return D;
 }
+
 
 /* ---------- analysis ---------- */
 function analyze(D){
@@ -284,7 +285,7 @@ function analyze(D){
  if(D.azm.length){if(az7>=150)A.ins.push(['good',`${az7} דקות פעילות השבוע`,'עברת את היעד של 150 דקות.'+(A.ready!=null&&A.ready<50?' עם מוכנות נמוכה, השבוע כבר עמוס מספיק.':'')]);
   else A.ins.push(['',`${az7} מתוך 150 דקות פעילות השבוע`,`חסרות ${150-az7} דקות ליעד השבועי.`])}
  if(D.device){const ago=(Date.now()-D.device.sync)/60e3;
-  if(ago>60)A.ins.push(['warn',`השעון לא סונכרן ${ago>1440?Math.round(ago/1440)+' ימים':Math.round(ago/60)+' שעות'}`,'פתח את אפליקציית Fitbit באייפון כדי לסנכרן. בינתיים הנתונים כאן לא עדכניים.'])}
+  if(ago>60)A.ins.push(['warn',`אין נתון חדש מהשעון כבר ${ago>1440?Math.round(ago/1440)+' ימים':Math.round(ago/60)+' שעות'}`,'פתח את אפליקציית Google Health באייפון כדי לסנכרן. בינתיים הנתונים כאן לא עדכניים.'])}
 
  // week vs last week
  const rng=(a,from,to)=>a.filter(x=>x.d>=from&&x.d<=to).map(x=>x.v??x.min);
@@ -350,7 +351,7 @@ function charts(){if(!D)return;
 function render(live){
  A=analyze(D);
  $('mode').textContent=live?'מחובר':'נתוני דוגמה';
- $('sync').textContent=D.device?`סנכרון אחרון ${clock(D.device.sync)} · סוללה ${D.device.battery??'–'}`:'';
+ $('sync').textContent=D.device?`נתון אחרון ${clock(D.device.sync)}`:'';
  $('ready').innerHTML=(A.ready??'–')+'<small>/100</small>';
  $('advice').textContent=A.advice;
  $('chips').innerHTML=A.chips.map(c=>`<span>${esc(c)}</span>`).join('');
@@ -378,8 +379,9 @@ let busy=false,lastFetch=0;
 async function refresh(){if(busy)return;if(!tok()){D=sample();render(false);return}
  busy=true;$('sync').textContent='מעדכן…';
  try{D=await fetchAll();lastFetch=Date.now();render(true);msg('')}
- catch(e){if(e.auth){ls.del('fb_tok');msg('החיבור ל־Fitbit פג. התחבר מחדש.');$('setup').open=true;D=sample();render(false)}
-  else if(e.rate)msg('הגעת למגבלת הבקשות של Fitbit לשעה. ננסה שוב בעוד כמה דקות.');
+ catch(e){if(e.auth){ls.del('gh_tok');if(ls.get('gh_was')&&cfg().cid){connect();return}msg('החיבור פג. התחבר מחדש.');$('setup').open=true;D=sample();render(false)}
+  else if(e.notlinked){msg('חשבון ה־Google שלך עוד לא מקושר ל־Google Health. פתח את אפליקציית Google Health באייפון, התחבר עם Google והעבר את חשבון ה־Fitbit, ואז התחבר כאן שוב.');$('setup').open=true}
+  else if(e.rate)msg('הגעת למגבלת הבקשות. ננסה שוב בעוד כמה דקות.');
   else msg('לא הצלחתי למשוך נתונים: '+e.message);
   if(D)render(!!tok())}
  finally{busy=false}}
@@ -387,20 +389,19 @@ async function refresh(){if(busy)return;if(!tok()){D=sample();render(false);retu
 async function init(){
  $('redir').textContent=REDIRECT;
  if(location.protocol==='file:')$('fileWarn').hidden=false;
- const c=cfg();$('cid').value=c.cid||'';$('sec').value=c.secret||'';
- const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
- if(h.get('access_token')){ls.set('fb_tok',{access:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||28800)*1000,mode:'implicit'});history.replaceState(null,'',location.pathname)}
- else if(q.get('code')){if(q.get('state')!==ls.get('fb_state'))msg('ההתחברות נכשלה (state לא תואם). נסה שוב.');
-  else try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),code_verifier:ls.get('fb_pkce'),redirect_uri:REDIRECT})}catch(e){msg('ההתחברות נכשלה: '+e.message+'. נסה "התחברות חלופית".');$('setup').open=true}
+ $('cid').value=cfg().cid||'';
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('access_token')){if(h.get('state')!==ls.get('gh_state'))msg('ההתחברות נכשלה (state לא תואם). נסה שוב.');
+  else{ls.set('gh_tok',{access:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000});if(!/googlehealth/.test(h.get('scope')||''))msg('לא אישרת אף הרשאה. התחבר שוב וסמן את כל ההרשאות.')}
   history.replaceState(null,'',location.pathname)}
- else if(q.get('error')){msg('Fitbit החזיר שגיאה: '+q.get('error'));history.replaceState(null,'',location.pathname)}
+ else if(h.get('error')){msg('Google החזיר שגיאה: '+h.get('error'));history.replaceState(null,'',location.pathname)}
+ else if(!tok()&&ls.get('gh_was')&&cfg().cid){connect();return}
  if(!tok())$('setup').open=true;
  await refresh();
 }
 
 $('connect').addEventListener('click',connect);
-$('alt').addEventListener('click',connectAlt);
-$('logout').addEventListener('click',()=>{ls.del('fb_tok');msg('התנתקת.');refresh()});
+$('logout').addEventListener('click',()=>{ls.del('gh_tok');ls.del('gh_was');msg('התנתקת.');refresh()});
 $('reload').addEventListener('click',()=>refresh());
 $('copy').addEventListener('click',()=>{navigator.clipboard?.writeText(REDIRECT).then(()=>$('copy').textContent='הועתק',()=>{})});
 const ro=new ResizeObserver(charts);ro.observe(document.body);
