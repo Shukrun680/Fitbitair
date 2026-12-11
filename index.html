@@ -66,6 +66,17 @@ svg{direction:ltr;display:block;width:100%}.grid{stroke:var(--line)}.ax{fill:var
 .ins .good{border-color:#2fbf71}.ins .warn{border-color:var(--warn)}
 .ins b{display:block;font-size:17px;margin-bottom:4px}.ins p{margin:0;color:var(--mute);font-size:15px}
 </style>
+<style>
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;counter-reset:p}
+.plan div{border:2px solid var(--ink);border-radius:14px;padding:16px 18px;position:relative}
+.plan div::before{counter-increment:p;content:counter(p);position:absolute;inset-inline-end:14px;top:10px;font-weight:800;font-size:28px;opacity:.15}
+.plan small{display:block;font-size:13px;color:var(--mute);font-weight:500}.plan b{display:block;font-size:22px;line-height:1.2;margin:2px 0 6px}.plan p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<section><div class="wrap">
+ <h2>מה לעשות היום</h2>
+ <div class="plan" id="plan"></div>
+</div></section>
+
 <section><div class="wrap">
  <h2>מה חשוב לדעת עכשיו</h2>
  <div class="ins" id="insights"></div>
@@ -172,7 +183,7 @@ const r1=x=>Math.round(x*10)/10;
 /* ---------- sample data ---------- */
 function sample(){
  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
- const D={rhr:[],hrv:[],sleep:[],steps:[],azm:[],intra:[]};
+ const D={rhr:[],hrv:[],sleep:[],steps:[],azm:[],intra:[]};D.allSleep=D.sleep;
  const games=new Set([1,3,5]);
  for(let i=-29;i<=0;i++){
   const d=ymd(addDays(i)),dow=dOf(d).getDay(),load=games.has(dow)?55+r()*35:(dow===0||dow===2||dow===4?30+r()*25:r()*15);
@@ -184,7 +195,7 @@ function sample(){
  }
  for(let i=-13;i<=0;i++){
   const d=ymd(addDays(i)),prev=dOf(shift(d,-1)).getDay(),after=games.has(prev);
-  D.sleep.push({d,min:Math.round((after?345:410)+r()*70-(i>=-2?40:0)),start:(after?24*60+20:23*60+15)+Math.round(r()*50)});
+  const st0=(after?24*60+20:23*60+15)+Math.round(r()*50),mn=Math.round((after?345:410)+r()*70-(i>=-2?40:0));D.sleep.push({d,min:mn,start:st0,end:(st0+mn+25)%1440});
  }
  const now=new Date(),nm=now.getHours()*60+now.getMinutes();
  for(let m=0;m<=nm;m+=5){const day=m>420&&m<1380;D.intra.push({m,v:Math.round((day?74:57)+r()*(day?14:5)+(m>1080&&m<1170?45:0))})}
@@ -242,7 +253,7 @@ async function fetchAll(){
  D.hrv=byD(v(1).map(p=>p.dailyHeartRateVariability).filter(Boolean).map(x=>({d:cd(x.date),v:Math.round(x.averageHeartRateVariabilityMilliseconds)})).filter(x=>x.v));
  const sl={};for(const p of v(2)){const s=p.sleep;if(!s)continue;const d=cd(s.interval?.civilEndTime?.date);if(!d)continue;
   const o=sl[d]||(sl[d]={d,min:0});o.min+=+(s.summary?.minutesAsleep||0);
-  if(s.metadata?.mainSleep||(!s.metadata?.nap&&o.start==null)){const tm2=s.interval.civilStartTime?.time||{};const h=tm2.hours||0;o.start=h*60+(tm2.minutes||0)+(h<12?1440:0)}}
+  if(s.metadata?.mainSleep||(!s.metadata?.nap&&o.start==null)){const tm2=s.interval.civilStartTime?.time||{};const h=tm2.hours||0;o.start=h*60+(tm2.minutes||0)+(h<12?1440:0);const te=s.interval.civilEndTime?.time||{};o.end=(te.hours||0)*60+(te.minutes||0)}}
  D.allSleep=byD(Object.values(sl).filter(x=>x.min>0));D.sleep=D.allSleep.slice(-14);
  D.steps=byD(v(3).filter(x=>x.steps).map(x=>({d:cd(x.civilStartTime.date),v:+x.steps.countSum})));
  const az=new Map(v(4).filter(x=>x.activeZoneMinutes).map(x=>{const a=x.activeZoneMinutes;return[cd(x.civilStartTime.date),(+a.sumInFatBurnHeartZone||0)+(+a.sumInCardioHeartZone||0)+(+a.sumInPeakHeartZone||0)]}));
@@ -321,6 +332,34 @@ function analyze(D){
   const e=Object.entries(by).map(([w,a])=>[+w,avg(a)]).sort((a,b)=>b[1]-a[1]);
   const nm=w=>['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][w];
   A.pat.push([`יום ${nm(e[0][0])}`,'היום הכי פעיל בשבוע',`ממוצע ${Math.round(e[0][1]).toLocaleString('he-IL')} צעדים. הכי רגוע: יום ${nm(e.at(-1)[0])} (${Math.round(e.at(-1)[1]).toLocaleString('he-IL')}).`])}
+ // ---- practical plan ----
+ A.plan=[];const now=new Date(),nowM=now.getHours()*60+now.getMinutes();
+ const yAz=D.azm.find(x=>x.d===shift(today,-1))?.v||0;
+ let train;
+ if(A.ready==null)train=['אימון','לפי התחושה','עוד אין מספיק נתונים לציון מוכנות.'];
+ else if(yAz>=40&&A.ready<60)train=['אימון','יום התאוששות',`אתמול היה יום עמוס (${yAz} דק׳ באזור דופק) והגוף עוד לא התאושש. 20–30 דק׳ הליכה או מתיחות, בלי אימון כוח כבד.`];
+ else if(A.ready>=75)train=['אימון','אפשר ללחוץ','הגוף מוכן: זה היום לאימון הכבד של השבוע או למשחק תובעני.'];
+ else if(A.ready>=50)train=['אימון','אימון רגיל','אפשר להתאמן כרגיל. השאר 1–2 חזרות ברזרבה ואל תנסה שיאים.'];
+ else train=['אימון','קל או מנוחה','המוכנות נמוכה. אם חייבים: 30 דק׳ בעצימות נמוכה. אם יש משחק לשפוט, וותר על חדר הכושר.'];
+ A.plan.push(train);
+ const ends=(D.allSleep||D.sleep).slice(-7).filter(x=>x.end!=null).map(x=>x.end).sort((a,b)=>a-b);
+ if(ends.length>=3){const wake=ends[Math.floor(ends.length/2)];const w7=D.sleep.slice(-7);const debt=w7.length?w7.length*450-w7.reduce((a,x)=>a+x.min,0):0;
+  const need=450+(debt>180?30:0)+20;const bed=((wake-need)%1440+1440)%1440;
+  A.plan.push(['שינה',`במיטה עד ${hm(bed)}`,`אתה קם בדרך כלל ב־${hm(wake)}. ככה תקבל ${debt>180?'8 שעות ותצמצם את חוב השינה':'7.5 שעות שינה'} (כולל ~20 דק׳ להירדם).`])}
+ const avgSteps=avg(D.steps.slice(-8,-1).map(x=>x.v));
+ if(avgSteps&&D.today.steps!=null){const rem=Math.round(avgSteps-D.today.steps);
+  if(rem>500&&nowM<21*60)A.plan.push(['תנועה',`עוד ${Math.round(rem/100)} דק׳ הליכה`,`חסרים ${rem.toLocaleString('he-IL')} צעדים כדי להגיע לממוצע היומי שלך (${Math.round(avgSteps).toLocaleString('he-IL')}).`]);
+  else if(rem<=500)A.plan.push(['תנועה','עברת את הממוצע',`${D.today.steps.toLocaleString('he-IL')} צעדים היום, מעל הממוצע שלך. אין צורך להוסיף.`])}
+ // ---- load balance (acute vs chronic) ----
+ if(D.azm.length>=28){const ac=D.azm.slice(-7).reduce((a,x)=>a+x.v,0),ch=D.azm.slice(-28).reduce((a,x)=>a+x.v,0)/4;
+  if(ch>20){const r=ac/ch;
+   if(r>1.3)A.ins.unshift(['warn',`העומס השבוע גבוה ב־${Math.round((r-1)*100)}% מהרגיל`,'קפיצה חדה בעומס מעלה סיכון לפציעה ולעייפות. שבץ השבוע לפחות יום קל אחד בין משחקים לאימונים.']);
+   else if(r<0.7)A.ins.push(['',`שבוע קל: ${Math.round((1-r)*100)}% פחות עומס מהרגיל`,'מצוין להתאוששות. אם זה לא מתוכנן, החזר אימון אחד כדי לא לאבד כושר.']);
+   else A.ins.push(['good','העומס השבועי מאוזן','יחס טוב בין העומס השבוע לממוצע של החודש האחרון.'])}}
+ // ---- resting HR monthly trend ----
+ if(rv.length>=21){const a1=avg(rv.slice(0,7)),a2=avg(rv.slice(-7)),dd=r1(a2-a1);
+  if(dd<=-2)A.ins.push(['good',`דופק המנוחה ירד ב־${-dd} בחודש`,'סימן ברור לשיפור בכושר האירובי. ממשיכים כך.']);
+  else if(dd>=2)A.ins.push(['warn',`דופק המנוחה עלה ב־${dd} בחודש`,'עלייה מתמשכת מרמזת על עומס, שינה לא מספקת או סטרס. בדוק את השינה ואת מספר הימים הקלים.'])}
  if(!A.pat.length)A.pat.push(['–','עוד אין מספיק נתונים','הדפוסים יופיעו אחרי כשבועיים של מדידה.']);
  return A;
 }
@@ -362,6 +401,7 @@ function render(live){
  $('chips').innerHTML=A.chips.map(c=>`<span>${esc(c)}</span>`).join('');
  $('hrnow').innerHTML=(D.now?.v??'–')+'<small>פעימות/דקה</small>';
  $('hrtime').textContent=D.now?`מדידה אחרונה ב־${clock(D.now.t)}`:'אין מדידה מהיום עדיין';
+ $('plan').innerHTML=A.plan.map(([k,b,p])=>`<div><small>${esc(k)}</small><b>${esc(b)}</b><p>${esc(p)}</p></div>`).join('');
  $('insights').innerHTML=A.ins.map(([t,b,p])=>`<div class="${t}"><b>${esc(b)}</b><p>${esc(p)}</p></div>`).join('');
  const st=D.steps.slice(0,-1).map(x=>x.v),sa=avg(st.slice(-7));
  const k=[[D.today.steps!=null?D.today.steps.toLocaleString('he-IL'):'–','צעדים היום'+(sa?` · ממוצע ${Math.round(sa).toLocaleString('he-IL')}`:'')],
